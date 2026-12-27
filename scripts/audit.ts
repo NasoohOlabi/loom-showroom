@@ -11,7 +11,7 @@ const fromFile = process.argv.indexOf("--kit")
 const config = fromFile < 0 ? "store.json" : process.argv[fromFile + 1]
 if (!config) throw Error("Expected a kit file path")
 const store = makeStore(readKit(await Bun.file(config).json()).edition)
-const paths = new Set(["/404.html"])
+const paths = new Set(["/404.html", "/admin/"])
 for (const lang of ["ar", "en"] as const) {
   paths.add(pathFor(lang, "studio"))
   for (const route of routes(store).keys()) paths.add(pathFor(lang, route))
@@ -46,7 +46,15 @@ for (const path of paths) {
   if (!html.includes("noindex")) bad.push("Sample must be marked noindex " + path)
   if (/wa\.me|api\.whatsapp|whatsapp:\/\/|t3-thread|file:\/\/|[A-Z]:[\\/](?:Users|workspaces)/i.test(html))
     bad.push("External recipient or internal reference " + path)
+  if (path === "/admin/") {
+    const target = "https://nawla-chat-production.up.railway.app/admin"
+    if (!html.includes(`content="0;url=${target}"`) || !html.includes(`href="${target}"`))
+      bad.push("Invalid admin redirect")
+    continue
+  }
   if (!studio && !html.includes('id="shop"')) bad.push("No server-rendered shop " + path)
+  if (!studio && (!html.includes('form="checkout"') || !html.includes('id="chat"')))
+    bad.push("Missing checkout or shopping assistant " + path)
   if (
     domain &&
     !studio &&

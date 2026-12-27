@@ -150,6 +150,11 @@ for (const [route, page] of map) {
   }
 }
 await save(dest + "/404.html", documentPage("", "ar", { kind: "missing" }))
+const adminUrl = "https://nawla-chat-production.up.railway.app/admin"
+await save(
+  dest + "/admin/index.html",
+  `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${adminUrl}"><title>إدارة الطلبات</title><a href="${adminUrl}">إدارة الطلبات</a></html>`,
+)
 // Permit social link previews. The noindex tag is on every HTML document.
 await save(dest + "/robots.txt", "User-agent: *\nAllow: /\n")
 await save(

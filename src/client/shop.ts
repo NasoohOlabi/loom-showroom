@@ -347,7 +347,8 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
     setSteps(node, row.count)
   }
   function drawBag() {
-    $("[data-blank]").hidden = !!lines.length
+    if (lines.length) $("[data-receipt]").hidden = true
+    $("[data-blank]").hidden = !!lines.length || !$("[data-receipt]").hidden
     $("[data-filled]").hidden = !lines.length
     $("[data-total]").textContent = price(total(lines))
     orders.replaceChildren()
@@ -381,6 +382,62 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
       notify(t("أدخل عدداً صحيحاً من 1 إلى 999", "Enter a whole number from 1 to 999"))
     }
     drawLine(node, fresh || old)
+  }
+  async function checkout(form: HTMLFormElement) {
+    // Both the hosted and file-based studios are rehearsals, even on the production domain.
+    if (meeting) return preview()
+    const button = $<HTMLButtonElement>('[form="checkout"]')
+    if (button.disabled || !lines.length) return
+    const error = $("[data-order-error]")
+    const data = new FormData(form)
+    const phone = String(data.get("phone")).replace(/[ ()-]/g, "")
+    const name = String(data.get("customer")).trim()
+    error.hidden = true
+    if (!name || !/^\+?[0-9٠-٩]{7,15}$/.test(phone)) {
+      error.textContent = t("أدخل اسماً ورقم هاتف صحيحاً", "Enter a name and a valid phone number")
+      error.hidden = false
+      return
+    }
+    button.disabled = true
+    const items = pack(lines)
+    try {
+      const response = await fetch(
+        location.hostname === "nawla.up.railway.app"
+          ? "https://nawla-chat-production.up.railway.app/api/orders"
+          : "/api/orders",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, phone, city: city.value, note: note.value, items }),
+          signal: AbortSignal.timeout(20000),
+        },
+      )
+      if (response.status !== 201) throw Error()
+      const { id, code } = await response.json()
+      const receipt = $("[data-receipt]")
+      receipt.textContent =
+        t("استلمنا طلبك رقم ", "Order received #") +
+        id +
+        t(" · احتفظ برمز التتبع للمحادثة ", " · Save this code to track in chat ") +
+        code
+      receipt.hidden = false
+      if (JSON.stringify(items) === JSON.stringify(pack(lines))) {
+        lines = []
+        save()
+        drawBag()
+        $("[data-blank]").hidden = true
+        form.reset()
+      }
+      receipt.scrollIntoView()
+    } catch {
+      error.textContent = t(
+        "تعذّر تأكيد الطلب. يمكنك نسخ رسالة واتساب.",
+        "Could not confirm your order. You can copy the WhatsApp draft.",
+      )
+      error.hidden = false
+    } finally {
+      button.disabled = false
+    }
   }
   function preview() {
     if (!lines.length) return
@@ -556,7 +613,7 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
       if (e.target instanceof HTMLFormElement) {
         e.preventDefault()
         if (e.target.dataset.buy) submit(e.target)
-        if (e.target.hasAttribute("data-contact")) preview()
+        if (e.target.hasAttribute("data-contact")) void checkout(e.target)
       }
     },
     { signal },

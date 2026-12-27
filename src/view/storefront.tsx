@@ -88,9 +88,22 @@ function Bag({ c }: View) {
             {t("تصفّح التشكيلة", "Explore the collection")}
           </a>
         </div>
+        <p role="status" data-receipt hidden style="overflow-wrap:anywhere" />
         <div data-filled>
           <div data-bag-rows />
-          <form class="notes" data-contact>
+          <form class="notes" data-contact id={c.meeting ? undefined : "checkout"}>
+            {!c.meeting && (
+              <>
+                <label>
+                  {t("الاسم", "Name")}
+                  <input name="customer" required maxlength={80} autocomplete="name" dir="auto" />
+                </label>
+                <label>
+                  {t("رقم الهاتف", "Phone number")}
+                  <input name="phone" type="tel" required maxlength={25} autocomplete="tel" dir="ltr" />
+                </label>
+              </>
+            )}
             <label>
               {t("مدينة التوصيل", "Delivery city")} <small>{t("اختياري", "Optional")}</small>
               <input
@@ -118,7 +131,15 @@ function Bag({ c }: View) {
               <span>{t("المجموع قبل الشحن", "Total before delivery")}</span>
               <bdi data-total />
             </div>
-            <button type="button" class="primary whatsapp" data-action="preview">
+            {!c.meeting && (
+              <>
+                <button type="submit" form="checkout" class="primary">
+                  {t("إرسال الطلب", "Place order")}
+                </button>
+                <p role="alert" data-order-error hidden />
+              </>
+            )}
+            <button type="button" class={c.meeting ? "primary whatsapp" : "quiet"} data-action="preview">
               <Icon name="send" />
               {t("معاينة رسالة واتساب", "Preview WhatsApp message")}
             </button>
@@ -318,8 +339,8 @@ function Content({ c }: View) {
   }
 }
 export function Storefront({ c }: { c: Context }) {
-  const { ink, mode } = c.store.edition
   const t = local(c)
+  const { ink, mode } = c.store.edition
   return (
     <div
       id="shop"
