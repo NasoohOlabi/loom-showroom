@@ -14,6 +14,8 @@
     "check": "tsc --noEmit",
     "format": "prettier --write src scripts tests playwright.config.ts store.json package.json tsconfig.json --ignore-unknown",
     "test": "bun test tests/unit",
+    "test:service": "node --test service/*.test.mjs",
+    "package:service": "node scripts/package-service.mjs",
     "e2e": "playwright test",
     "measure": "node scripts/measure.ts",
     "audit:site": "bun scripts/audit.ts",
@@ -22,7 +24,7 @@
     "meeting": "python scripts/print-fonts.py && bun scripts/price-pages.tsx && node scripts/pitch.mjs && python scripts/print.py",
     "pack": "bun scripts/guide.tsx && node scripts/check-guide.mjs && python scripts/pack.py",
     "kit": "bun run build && bun run meeting && bun run build && bun run pack",
-    "verify": "bun run check && bun run test && bun run build && bun run audit:site && bun run e2e && bun run measure"
+    "verify": "bun run check && bun run test && bun run build && bun run audit:site && bun run test:service && bun run package:service && bun run e2e && bun run measure"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -1,16 +1,33 @@
 ﻿# Nawla order service
 
-The production service is nawla-chat in the nawla project. Keep its persistent CHAT_DIR volume attached. It holds orders, tracking hashes and the WhatsApp device database. Never copy device data between stores.
+The `nawla-chat` Railway service runs the order API, Arabic staff dashboard, shopping assistant and WhatsApp worker. Keep the production volume mounted at `/data` and preserve `CHAT_DIR`. The volume holds orders, tracking hashes, conversations, ratings and linked device data. Back it up privately before a schema change. Never copy device data between stores.
 
-Build the storefront from the repository root with bun run build. Run node --test service/agent.test.mjs and cargo check --locked --manifest-path service/worker/Cargo.toml. The test uses an in-memory order database and a mocked model response.
+## Verification
 
-For a service release, use service/ as the Docker build context. First generate service/.cache/manifest.json from the same storefront build with this command from the repo root.
+Run the following from the repository root with Node 24 and Bun 1.4.5.
 
 ```sh
-node -e "const fs=require('node:fs'); fs.mkdirSync('service/.cache',{recursive:true}); fs.writeFileSync('service/.cache/manifest.json',JSON.stringify({store:require('./.cache/manifest.json').store}))"
+bun install --frozen-lockfile
+bun install --cwd service --frozen-lockfile --ignore-scripts
+bun run build
+bun run test:service
+bun run package:service
+docker build --tag nawla-service:tested artifacts/service
+bash .github/scripts/test-container.sh nawla-service:tested
 ```
 
-Include that ignored manifest in the upload. Exclude node_modules, worker/target, device files and secrets. Keep the existing ADMIN_PASSWORD, CHAT_DIR, CHAT_HOST, CHAT_PROXY and OPENAI_API_KEY settings. WA_ENABLED=0 disables the worker.
+The tests use disposable SQLite databases and mocked model calls. The container check uses an isolated network and a temporary filesystem. The Dockerfile expects the generated context from [the packager](../scripts/package-service.mjs). It excludes local configuration, tests, sessions, databases and installed dependencies. The release pipeline uses the same package and verifies its live digest. See [operations](../docs/operations.md#github-actions).
+
+## Staff workflows
+
+- Open [Nawla administration](https://nawla-chat-production.up.railway.app/admin) and sign in. The shared admin credential stays in page memory. Log out when finished.
+- In **الطلبات**, filter or change an order’s state. The API checks the previous state to detect concurrent edits and calculates prices from the deployed catalog.
+- In **المحادثات**, inspect ratings and filter for negative feedback or conversations already handled by staff. Choose **إيقاف المساعد** to take over. Sending a reply or correction also pauses the assistant for that conversation. The customer retains the original answer and sees the correction separately. **استئناف المساعد** resumes automated replies.
+- The browser stores a random access key for the conversation and the latest order status. Clearing site data removes device access. An order’s tracking code can be copied from the empty cart after submission and used privately in chat. Keep it confidential.
+
+Keep `ADMIN_PASSWORD`, `CHAT_DIR`, `CHAT_PROXY` and `OPENAI_API_KEY` in the service environment. Use `WA_ENABLED=0` to disable the worker. Never put a pairing QR, login credential or private customer record in a build artifact or log.
+
+## Optional WhatsApp follow-up
 
 To connect the store phone, authenticate at /admin, expand ربط واتساب المتجر and scan with WhatsApp Linked Devices. This enables automated replies to incoming direct text messages. Unlink the device in WhatsApp to revoke access.
 

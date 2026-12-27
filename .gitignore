@@ -30,6 +30,10 @@ playwright-report/
 test-results/
 .DS_Store
 *.log
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
 .env
 .env.*
 !.env.example

@@ -1,35 +1,125 @@
-﻿import { createServer } from "node:http"
+import { createServer } from "node:http"
+import { existsSync, readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { isIP } from "node:net"
 import { chat, register } from "./chat.mjs"
 import { orders } from "./orders.mjs"
+import { authorized, inbox } from "./inbox.mjs"
 import { whatsapp } from "./whatsapp.mjs"
-const db = register(),
-  handler = chat(db),
-  orderHandler = orders(db, whatsapp(db))
-createServer({ requestTimeout: 15000 }, async (req, res) => {
-  if (req.url === "/health") return res.writeHead(200).end("ok")
-  if (["/admin", "/admin/", "/api/admin/orders", "/api/admin/whatsapp"].includes(req.url)) {
-    try {
-      return await orderHandler(req, res)
-    } catch {
-      return res.writeHead(500).end()
+
+const origin = "https://nawla.up.railway.app"
+const customer = new Set(["/api/chat", "/api/orders", "/api/chat/history", "/api/chat/rate"])
+const staff = new Set(["/api/admin/orders", "/api/admin/whatsapp", "/api/admin/chats"])
+const releaseFile = new URL("./release.txt", import.meta.url)
+const release = existsSync(releaseFile) ? readFileSync(releaseFile, "utf8").trim() : "local"
+
+function client(req) {
+  const ip =
+    process.env.CHAT_PROXY === "1"
+      ? req.headers["x-forwarded-for"]?.split(",").at(-1).trim()
+      : req.socket.remoteAddress
+  return isIP(ip) ? ip : "unknown"
+}
+
+// Additional per-minute limits for the inbox and failed logins.
+// Paid replies retain separate persistent daily and visitor budgets.
+function limiter() {
+  const rates = new Map()
+  let minute = 0
+  return (key, max, record = true) => {
+    const now = Math.floor(Date.now() / 60000)
+    if (minute !== now) {
+      minute = now
+      rates.clear()
     }
+    if (!rates.has(key) && rates.size >= 10000) return false
+    const n = (rates.get(key) || 0) + 1
+    if (record) rates.set(key, n)
+    return n <= max
   }
-  if (
-    !["/api/chat", "/api/orders"].includes(req.url) ||
-    req.headers.origin !== "https://nawla.up.railway.app"
-  )
-    return res.writeHead(403).end()
-  res.setHeader("Access-Control-Allow-Origin", "https://nawla.up.railway.app")
-  if (req.method === "OPTIONS")
-    return res
-      .writeHead(204, {
-        "Access-Control-Allow-Headers": "Content-Type",
-        "Access-Control-Allow-Methods": "POST",
-      })
-      .end()
-  try {
-    await (req.url === "/api/orders" ? orderHandler : handler)(req, res)
-  } catch {
-    if (!res.headersSent) res.writeHead(500).end()
-  }
-}).listen(Number(process.env.PORT || 8080), "0.0.0.0")
+}
+
+export function createApp(db, { send = fetch, wa = {} } = {}) {
+  const messages = inbox(db)
+  const handler = chat(db, send, messages)
+  const orderHandler = orders(db, wa, messages)
+  const allow = limiter()
+  return createServer({ requestTimeout: 15000, headersTimeout: 12000 }, async (req, res) => {
+    const path = req.url
+    res.setHeader("Cache-Control", "no-store")
+    res.setHeader("X-Content-Type-Options", "nosniff")
+    res.setHeader("X-Frame-Options", "DENY")
+    res.setHeader("Referrer-Policy", "no-referrer")
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin")
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    )
+    const reply = (status, data = {}) =>
+      res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data))
+    try {
+      if (path === "/health" && ["GET", "HEAD"].includes(req.method)) {
+        return res.writeHead(200, { "Content-Type": "text/plain", "X-Nawla-Release": release }).end("ok")
+      }
+      if (["/admin", "/admin/", "/admin.js"].includes(path)) {
+        if (req.method !== "GET") return reply(405)
+        if (path === "/admin.js")
+          return res
+            .writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" })
+            .end(readFileSync(new URL("./admin.js", import.meta.url)))
+        return await orderHandler(req, res)
+      }
+      const admin = staff.has(path)
+      if (admin) {
+        if (!process.env.ADMIN_PASSWORD) return reply(503)
+        const key = "login:" + client(req)
+        if (!allow(key, 12, false)) return reply(429)
+        if (!authorized(req)) {
+          allow(key, 12)
+          return reply(401)
+        }
+        if (path === "/api/admin/chats" && req.method === "GET") return reply(200, messages.summaries())
+        if (path !== "/api/admin/chats") return await orderHandler(req, res)
+      } else {
+        if (!customer.has(path) || req.headers.origin !== origin) return reply(403)
+        res.setHeader("Access-Control-Allow-Origin", origin)
+        res.setHeader("Vary", "Origin")
+        if (req.method === "OPTIONS")
+          return res
+            .writeHead(204, {
+              "Access-Control-Allow-Headers": "Content-Type",
+              "Access-Control-Allow-Methods": "POST",
+              "Access-Control-Max-Age": "600",
+            })
+            .end()
+        if (!allow("read:" + client(req), 180)) return reply(429)
+      }
+      if (req.method !== "POST") return reply(405)
+      if (req.headers["content-type"]?.split(";")[0] !== "application/json") return reply(415)
+      if (path === "/api/orders") return await orderHandler(req, res)
+      if (path === "/api/chat") return await handler(req, res)
+      const length = Number(req.headers["content-length"])
+      if (!Number.isSafeInteger(length) || length < 1 || length > 8192) return reply(413)
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      let body
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString())
+      } catch {
+        return reply(400)
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return reply(400)
+      if (admin) return messages.staff(body, reply)
+      return messages.customer(path, body, reply)
+    } catch {
+      if (!res.headersSent) reply(500)
+      else res.end()
+    }
+  })
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const db = register()
+  createApp(db, { wa: whatsapp(db) }).listen(Number(process.env.PORT || 8080), "0.0.0.0")
+}

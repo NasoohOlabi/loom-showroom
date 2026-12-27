@@ -62,6 +62,7 @@ if (-not $Deploy) {
     return
 }
 # A Website can activate without sending the CLI a final build-log event.
+if (!$env:RAILWAY_HTTP_TIMEOUT) { $env:RAILWAY_HTTP_TIMEOUT = '600' }
 $Upload = Invoke-NawlaRailwayJson -Arguments (@(
     'up', './dist', '--website', '--path-as-root', '--no-gitignore', '--detach', '--json', '--message', $Message
 ) + $Target)

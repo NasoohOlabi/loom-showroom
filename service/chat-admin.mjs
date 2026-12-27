@@ -1,4 +1,4 @@
-﻿import { register, updateOrder } from "./chat.mjs"
+import { register, updateOrder } from "./chat.mjs"
 const db = register()
 const [action, state, code] = process.argv.slice(2)
 if (action === "order") console.log(updateOrder(db, state, code))

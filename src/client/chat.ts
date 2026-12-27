@@ -1,0 +1,232 @@
+import type { Locale, Mode } from "../catalog"
+import { get } from "./helpers"
+
+type Options = {
+  dialog: HTMLDialogElement
+  lang: Locale
+  signal: AbortSignal
+  session: string
+  known: boolean
+  mode: () => Mode
+  offer: (item: unknown, reply: HTMLElement, bubble: (value: string) => HTMLElement) => void
+}
+
+type Message = {
+  id: number
+  time: number
+  text: string
+  role: "customer" | "assistant" | "store" | "staff"
+  rating: number
+  corrects?: number | null
+}
+
+const endpoint =
+  location.hostname === "nawla.up.railway.app" ? "https://nawla-chat-production.up.railway.app" : ""
+
+// Loaded on first open. No chat requests, scripts or keys are needed for browsing.
+export function attachChat({ dialog, lang, signal, session, known, mode, offer }: Options) {
+  const t = (ar: string, en: string) => (lang === "ar" ? ar : en)
+  const form = get<HTMLFormElement>(dialog, "[data-chat]")
+  const input = get<HTMLInputElement>(form, "input")
+  const submit = get<HTMLButtonElement>(form, "button[type=submit]")
+  const log = get(dialog, "[data-chat-log]")
+  const welcome = get(dialog, ".chat-welcome")
+  const status = get(form, "[data-chat-status]")
+  const choices = Array.from(welcome.querySelectorAll<HTMLButtonElement>("[data-prompt]"))
+  const history: string[] = []
+  const seen = new Set<number>()
+  const format = new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" })
+  let cursor = 0,
+    syncing = false,
+    sending = false,
+    human = false,
+    shortcut: number | undefined
+  const labels = {
+    staff: t("الفريق", "Staff"),
+    assistant: t("المساعد", "Assistant"),
+    store: t("المتجر", "Store"),
+    customer: t("أنت", "You"),
+  }
+  function notice(text = "") {
+    status.hidden = !text
+    status.textContent = text
+  }
+  function takeover(value: boolean) {
+    human = value
+    notice(value ? t("الفريق يتولى المحادثة", "Staff handling this chat") : "")
+  }
+  async function post(path: string, payload: object) {
+    const res = await fetch(endpoint + "/api/chat" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session, ...payload }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(path ? 10000 : 35000)]),
+    })
+    if (!res.ok) throw Error(String(res.status))
+    return res.json()
+  }
+  function stamp(p: HTMLElement, msg: Message) {
+    if (seen.has(msg.id)) return
+    seen.add(msg.id)
+    cursor = Math.max(cursor, msg.id)
+    const row = p.parentElement!
+    row.dataset.message = String(msg.id)
+    row.className = msg.role
+    p.textContent = msg.text
+    const footer = document.createElement("div")
+    footer.className = "chat-meta"
+    const at = document.createElement("time")
+    at.dateTime = new Date(msg.time).toISOString()
+    at.textContent =
+      (msg.corrects ? t("تصحيح الفريق", "Staff correction") : labels[msg.role]) +
+      " · " +
+      format.format(msg.time)
+    footer.append(at)
+    let busy = false
+    for (const rating of [1, -1]) {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.textContent = rating === 1 ? "👍" : "👎"
+      button.setAttribute("aria-label", rating === 1 ? t("أعجبني", "Like") : t("لم يعجبني", "Dislike"))
+      button.setAttribute("aria-pressed", String(msg.rating === rating))
+      button.onclick = async () => {
+        if (busy) return
+        busy = true
+        const next = msg.rating === rating ? 0 : rating
+        try {
+          await post("/rate", { id: msg.id, rating: next })
+          msg.rating = next
+          for (const b of footer.querySelectorAll("button"))
+            b.setAttribute("aria-pressed", String(next !== 0 && b === button))
+          takeover(human)
+        } catch {
+          notice(t("تعذّر حفظ التقييم. حاول مجدداً.", "Rating failed. Try again."))
+        } finally {
+          busy = false
+        }
+      }
+      footer.append(button)
+    }
+    row.append(footer)
+  }
+  function bubble(text: string, customer = false) {
+    welcome.hidden = true
+    log.hidden = false
+    const row = document.createElement("div")
+    row.className = customer ? "customer" : "assistant"
+    const p = document.createElement("p")
+    p.dir = "auto"
+    p.textContent = text
+    row.append(p)
+    log.append(row)
+    log.scrollTop = log.scrollHeight
+    return p
+  }
+  async function sync() {
+    if (!known || syncing || sending || !dialog.open || document.hidden || signal.aborted) return
+    syncing = true
+    try {
+      const data = await post("/history", { after: cursor || undefined })
+      if (sending || !dialog.open || signal.aborted) return
+      takeover(Boolean(data.human))
+      const bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30
+      const top = log.scrollTop
+      for (const row of data.messages as Message[]) {
+        if (seen.has(row.id)) continue
+        stamp(bubble(row.text, row.role === "customer"), row)
+        history.push(row.text.slice(0, 600))
+      }
+      log.scrollTop = bottom ? log.scrollHeight : top
+    } catch {
+      /* a transient offline check should not interrupt typing */
+    } finally {
+      syncing = false
+    }
+  }
+  for (const [index, button] of choices.entries()) {
+    button.disabled = false
+    button.addEventListener(
+      "click",
+      () => {
+        if (sending) return
+        shortcut = index
+        input.value = button.textContent.trim()
+        form.requestSubmit()
+        input.focus()
+      },
+      { signal },
+    )
+  }
+  input.readOnly = false
+  input.addEventListener(
+    "input",
+    () => {
+      input.dir = input.value ? "auto" : dialog.ownerDocument.documentElement.dir
+    },
+    { signal },
+  )
+  form.addEventListener(
+    "submit",
+    async (e) => {
+      e.preventDefault()
+      const message = input.value.trim()
+      if (!message || sending) return
+      const quick = shortcut
+      shortcut = undefined
+      input.value = ""
+      input.dir = dialog.ownerDocument.documentElement.dir
+      sending = submit.disabled = true
+      input.focus()
+      const privateCode = /NW-[0-9a-f]{32}/i.test(message)
+      const sent = bubble(privateCode ? t("تتبّع الطلب", "Track order") : message, true)
+      const reply = bubble(t("لحظة…", "One moment…"))
+      reply.className = "pending"
+      try {
+        const data = await post("", {
+          lang,
+          mode: mode(),
+          message,
+          shortcut: quick,
+          history: history.slice(-6),
+        })
+        known = true
+        if (data.messages?.[0]) stamp(sent, data.messages[0])
+        takeover(Boolean(data.human))
+        if (human) {
+          reply.parentElement?.remove()
+          return
+        }
+        const states: Record<string, string> = {
+          received: t("تم الاستلام", "Received"),
+          preparing: t("قيد التجهيز", "Preparing"),
+          shipped: t("تم الشحن", "Shipped"),
+          delivered: t("تم التسليم", "Delivered"),
+          cancelled: t("ملغى", "Cancelled"),
+        }
+        const answer = data.reply || states[data.state] || choices[quick ?? 2]?.dataset.prompt
+        if (typeof answer !== "string") throw Error()
+        reply.textContent = answer
+        if (data.messages?.[1]) stamp(reply, data.messages[1])
+        if (!privateCode) history.push(message, answer.slice(0, 600))
+        if (data.action === "add") offer(data, reply, bubble)
+      } catch (error) {
+        reply.textContent =
+          error instanceof Error && error.message === "429"
+            ? t("بلغت حد المحادثة. حاول لاحقاً.", "Chat limit reached. Try again later.")
+            : t("المحادثة غير متاحة حالياً.", "Chat is currently unavailable.")
+      } finally {
+        reply.className = ""
+        sending = submit.disabled = false
+        log.scrollTop = log.scrollHeight
+      }
+    },
+    { signal },
+  )
+  const timer = window.setInterval(sync, 4000)
+  signal.addEventListener("abort", () => clearInterval(timer), { once: true })
+  document.addEventListener("visibilitychange", sync, { signal })
+  notice()
+  return () => {
+    void sync()
+  }
+}

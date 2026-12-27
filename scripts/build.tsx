@@ -24,18 +24,20 @@ const extra = await uploadBytes(kit)
 const dest = "dist"
 const origin = siteOrigin()
 await fresh(dest)
-const [images, fontPaths, cssText, js] = await Promise.all([
+const [images, fontPaths, cssText, js, chatJs] = await Promise.all([
   prepareMedia(dest, extra),
   fonts(dest),
   bundle("src/styles/shop.css"),
   bundle("src/client/public.ts"),
+  bundle("src/client/chat.ts", "esm"),
 ])
 const icon = renderToString(<Blossom size={60} />)
   .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')
   .replace("currentColor", inks[settings.ink].color)
-const [css, script] = await Promise.all([
+const [css, script, chatScript] = await Promise.all([
   publish(dest, "shop", "css", sheet(fontPaths) + cssText),
   publish(dest, "shop", "js", js),
+  publish(dest, "chat", "js", chatJs),
   writeFile(dest + "/favicon.svg", icon),
 ])
 const languages: Locale[] = ["ar", "en"]
@@ -126,7 +128,7 @@ function documentPage(route: string, language: Locale, page: Page) {
               }
             </style>
           </noscript>
-          <script defer src={script} />
+          <script defer src={script} data-chat-module={chatScript} />
         </head>
         <body>
           <Storefront c={c} />

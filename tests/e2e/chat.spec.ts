@@ -1,4 +1,7 @@
 ﻿import { test, expect } from "@playwright/test"
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/chat/history", (route) => route.fulfill({ json: { human: false, messages: [] } }))
+})
 test("chat confirms a real cart line", async ({ page }) => {
   await page.route("**/api/chat", (route) =>
     route.fulfill({
@@ -33,6 +36,10 @@ test("Arabic mobile chat keeps the composer visible and tracking codes out of th
   const requests: string[] = []
   await page.route("**/api/chat", (route) => {
     const body = route.request().postDataJSON()
+    if (body.shortcut === 2)
+      return route.fulfill({
+        json: { action: "track", state: "unknown", reply: "افتح المحادثة من جهاز الشراء" },
+      })
     requests.push(body.message)
     expect(body.history.join(" ")).not.toContain(code)
     return route.fulfill({
@@ -47,7 +54,8 @@ test("Arabic mobile chat keeps the composer visible and tracking codes out of th
   await expect(chat).toBeInViewport({ ratio: 1 })
   await expect(input).toHaveCSS("direction", "rtl")
   await chat.getByRole("button", { name: "تتبّع طلبي" }).click()
-  await expect(log).toContainText("NW-")
+  await expect(log).toContainText("جهاز الشراء")
+  await expect(log).not.toContainText("NW-")
   await expect(input).toBeFocused()
   expect(requests).toEqual([])
   await input.fill(code)
@@ -68,19 +76,25 @@ test("Arabic mobile chat keeps the composer visible and tracking codes out of th
 
 test("comparison shortcut supplies context and chat survives closing", async ({ page }) => {
   await page.route("**/api/chat", (route) =>
-    route.fulfill({ json: { action: "answer", reply: "Both are cotton." } }),
+    route.fulfill({
+      json: {
+        action: "answer",
+        reply: route.request().postDataJSON().shortcut === 0 ? "Describe their patterns" : "Both are cotton.",
+      },
+    }),
   )
   await page.goto("/en/")
   const launcher = page.getByRole("button", { name: "Chat with us" })
   await launcher.click()
   const chat = page.locator("#chat")
   await chat.getByRole("button", { name: "Compare two products" }).click()
-  await chat.getByRole("textbox").fill("F-01 and F-02")
+  await expect(chat.getByRole("log")).toContainText("patterns")
+  await chat.getByRole("textbox").fill("Blue jasmine and pink pomegranate")
   const request = page.waitForRequest("**/api/chat")
   await chat.getByRole("textbox").press("Enter")
   expect((await request).postDataJSON().history).toEqual([
     "Compare two products",
-    expect.stringContaining("product codes"),
+    expect.stringContaining("patterns"),
   ])
   await expect(chat.getByRole("log")).toContainText("Both are cotton.")
   await chat.getByRole("button", { name: "Close" }).click()

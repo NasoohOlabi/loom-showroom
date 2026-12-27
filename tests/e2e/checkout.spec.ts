@@ -55,9 +55,11 @@ test("direct checkout keeps a failed order and clears only a confirmed one", asy
     phone: "0001234567",
     city: "Example city",
     note: "",
+    session: expect.stringMatching(/^[0-9a-f]{64}$/),
     items: [{ code: "F-01", size: "150", mode: "wholesale", count: 1 }],
   }
   expect(submitted).toEqual([expected, expected])
+  expect(submitted[0]).toEqual(submitted[1])
   expect(unexpected).toEqual([])
   const stored = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, location.href]))
   for (const value of [expected.name, expected.phone, expected.city, "NW-sample-receipt"]) {

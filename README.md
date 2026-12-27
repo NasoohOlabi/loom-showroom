@@ -2,7 +2,7 @@
 
 [![Storefront CI/CD](https://github.com/NasoohOlabi/loom-showroom/actions/workflows/storefront.yml/badge.svg?branch=main)](https://github.com/NasoohOlabi/loom-showroom/actions/workflows/storefront.yml)
 
-A working Arabic-first textile showroom for a Damascus wholesale pitch. The name, textile photography, prices in Syrian pounds, sizes and pack rules are sample material. **Place order** on the public store submits a real order to the separate order service. Use the studio or **Preview WhatsApp message** to rehearse without contacting a seller. There is no payment step or live WhatsApp recipient.
+A working Arabic-first textile showroom for a Damascus wholesale pitch. The name, textile photography, prices in Syrian pounds, sizes and pack rules are sample material. **Place order** on the public store submits a real order to the separate order service. Use the studio or **Preview WhatsApp message** to rehearse without contacting a seller. The preview has no recipient. Customers can choose a separate tracking link after checkout if the store has paired WhatsApp. There is no payment step.
 
 [المتجر](https://nawla.up.railway.app/) · [English shop](https://nawla.up.railway.app/en/) · [Pitch studio](https://nawla.up.railway.app/studio/) · [Printable catalog](https://nawla.up.railway.app/Nawla-prices.pdf)
 
@@ -42,7 +42,7 @@ Open [the local shop](http://127.0.0.1:4173/) or [the local studio](http://127.0
 1. In the studio, review the comparison, then export the JSON. An export includes the current identity, active categories, opening view, selected print, unit-price overrides and any new fabric photos. Local orders, favourites, captions, delivery notes and costs are excluded.
 2. Keep the file outside the public directory. Treat unpublished photos as private. Preview and validate with the commands below. The preview build replaces generated files on your machine only.
 3. Review the rates and imagery with the owner. For an approved release, incorporate the reviewed file as `store.json`, regenerate the handout if wanted and run verification. The principal brand and catalog source are in [store.json](store.json) and [src/catalog.ts](src/catalog.ts).
-4. Merge the reviewed change to `main`. [GitHub Actions](.github/workflows/storefront.yml) builds, tests and publishes the storefront to Railway, then compares the public files and security headers with the tested build. See [release and recovery](docs/operations.md#github-actions) for controls and troubleshooting.
+4. Merge the reviewed change to `main`. [GitHub Actions](.github/workflows/storefront.yml) tests the site and order service, releases changed service code or prices before the website and compares the live responses with the verified files. See [release and recovery](docs/operations.md#github-actions) for controls and troubleshooting.
 
 ```sh
 bun run build --kit ./nawla-changes.json
@@ -65,6 +65,7 @@ The generator expands bilingual print definitions into size variants, product an
 | [src/client](src/client) | Search, favourites, quote list, validation and share links |
 | [src/studio](src/studio) | Local changes, review, campaign canvas and operating costs |
 | [scripts](scripts) | Build, responsive media, printable sheets, deployment and verification |
+| [service](service/README.md) | Direct orders, status tracking, the staff inbox, assistant ratings and optional WhatsApp pairing |
 | [photos](photos) and [photography brief](docs/photography.md) | Original sample masters and prompts for the built-in image generator |
 
 The sizing model treats each price as a **unit price**. A wholesale line multiplies the full pack length or quantity by the number of rolls or packs and the wholesale unit rate. A retail line uses whole metres or single items. A saved line keeps the product code, size, mode and count. The current edition supplies its price on every page, so an imported total cannot override it.
@@ -72,6 +73,7 @@ The sizing model treats each price as a **unit price**. A wholesale line multipl
 ## Verification
 
 ```sh
+bun install --cwd service --frozen-lockfile --ignore-scripts
 bunx playwright install chromium firefox webkit
 bun run check
 bun run test

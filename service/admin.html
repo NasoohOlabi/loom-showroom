@@ -1,8 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ar" dir="rtl">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>نَوْلة · إدارة الطلبات</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <title>نَوْلة · إدارة المتجر</title>
   <style>
     * {
       box-sizing: border-box;
@@ -141,8 +142,131 @@
       color: #a5363c;
       text-align: center;
     }
+    .tabs,
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .tabs {
+      border-bottom: 1px solid #dfe5ef;
+      padding-bottom: 14px;
+    }
+    .tabs button[aria-pressed="false"],
+    #chats button,
+    .pane .secondary,
+    #cancel {
+      color: #183d77;
+      background: #edf2fc;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(210px, 30%) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .pane {
+      background: white;
+      border: 1px solid #dfe5ef;
+      border-radius: 14px;
+      padding: 0 20px;
+    }
+    #chats,
+    #messages {
+      overflow: auto;
+      max-height: 60vh;
+      overscroll-behavior: contain;
+    }
+    #chats button {
+      display: block;
+      width: 100%;
+      text-align: start;
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    #chats button[aria-current="true"] {
+      background: #163978;
+      color: white;
+    }
+    #chats button[aria-current="true"] small {
+      color: white;
+    }
+    #messages {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 46vh;
+      min-height: 130px;
+    }
+    #messages > div {
+      border-radius: 14px;
+      background: #edf2fc;
+      padding: 12px 16px;
+      align-self: start;
+      max-width: 90%;
+      overflow-wrap: anywhere;
+    }
+    #messages > [data-role="customer"] {
+      align-self: end;
+      background: #f6f7fa;
+    }
+    #messages > [data-role="staff"] {
+      background: #e2f5ee;
+    }
+    #messages > [data-down] {
+      border-inline-start: 4px solid #ae3445;
+    }
+    #messages p {
+      white-space: pre-wrap;
+      margin: 5px 0;
+    }
+    #messages button,
+    #cancel {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 14px;
+    }
+    #respond {
+      max-width: none;
+      padding: 15px 0;
+      border: none;
+      border-top: 1px solid #edf0f5;
+      margin: 16px 0 0;
+    }
+    #respond textarea {
+      display: block;
+      font: inherit;
+      width: 100%;
+      resize: vertical;
+      border: 1px solid #bdcce6;
+      border-radius: 9px;
+      padding: 10px;
+    }
+    #respond small {
+      margin-top: 7px;
+    }
+    #wa img {
+      max-width: 100%;
+    }
+    @media (max-width: 740px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #chats {
+        max-height: 24vh;
+      }
+      .pane {
+        padding: 0 12px;
+      }
+      .tools {
+        margin: 12px 0;
+      }
+    }
   </style>
-  <header><strong>✾ نَوْلة</strong> إدارة الطلبات <button id="logout" hidden>تسجيل الخروج</button></header>
+  <header><strong>✾ نَوْلة</strong> إدارة المتجر <button id="logout" hidden>تسجيل الخروج</button></header>
   <main>
     <p role="alert" id="error"></p>
     <form>
@@ -156,157 +280,62 @@
         <p id="wa-status"></p>
         <img hidden width="280" alt="رمز ربط واتساب" />
       </details>
-      <h1>الطلبات</h1>
-      <div class="metrics"></div>
-      <nav>
-        <input type="search" placeholder="رقم الطلب، الاسم، الهاتف، المنتج" aria-label="بحث" /><select
-          aria-label="الحالة"
-        >
-          <option value="">كل الحالات</option></select
-        ><button>تحديث</button>
-      </nav>
-      <div id="list"></div>
+      <div class="tabs">
+        <button id="orders-tab" aria-controls="orders" aria-pressed="true">الطلبات</button>
+        <button id="inbox-tab" aria-controls="inbox" aria-pressed="false">المحادثات</button>
+      </div>
+      <div id="orders">
+        <h1>الطلبات</h1>
+        <div class="metrics"></div>
+        <nav>
+          <input type="search" placeholder="رقم الطلب، الاسم، الهاتف، المنتج" aria-label="بحث" /><select
+            aria-label="الحالة"
+          >
+            <option value="">كل الحالات</option></select
+          ><button>تحديث</button>
+        </nav>
+        <div id="list"></div>
+      </div>
+      <div id="inbox" hidden>
+        <h1>جودة المحادثات</h1>
+        <div class="metrics" id="quality"></div>
+        <div class="tools">
+          <label
+            >عرض
+            <select id="conversation-filter">
+              <option value="all">كل المحادثات</option>
+              <option value="negative">فيها تقييم سلبي</option>
+              <option value="human">بإدارة الفريق</option>
+            </select></label
+          >
+          <button id="sync">تحديث</button>
+        </div>
+        <div class="workspace">
+          <div id="chats" aria-label="المحادثات"></div>
+          <div class="pane">
+            <p id="choose">اختر محادثة لعرض الرسائل والتقييمات.</p>
+            <div id="room" hidden>
+              <div class="tools">
+                <b id="room-title"></b>
+                <span id="mode"></span>
+                <button id="switch-mode"></button>
+              </div>
+              <div id="messages" role="log" aria-label="سجل المحادثة"></div>
+              <form id="respond">
+                <div id="correction" hidden>
+                  سيبقى الرد الأصلي ظاهراً مع التصحيح. <button id="cancel" type="button">إلغاء التصحيح</button>
+                </div>
+                <label
+                  >ردّ الفريق<textarea id="response" rows="3" required maxlength="1000" dir="auto"></textarea>
+                </label>
+                <small>عند إرسال الرد سيتوقف المساعد لهذه المحادثة إلى أن تعيد تشغيله.</small>
+                <button id="send">إرسال الرد</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
-  <script>
-    const $ = (s) => document.querySelector(s),
-      form = $("form"),
-      filter = $("nav select"),
-      search = $("nav input"),
-      list = $("#list")
-    const labels = {
-      received: "جديد",
-      preparing: "قيد التجهيز",
-      shipped: "تم الشحن",
-      delivered: "تم التسليم",
-      cancelled: "ملغي",
-    }
-    let password = "",
-      orders = []
-    function add(parent, tag, value = "") {
-      const el = document.createElement(tag)
-      el.textContent = value
-      parent.append(el)
-      return el
-    }
-    function options(select) {
-      for (const [key, label] of Object.entries(labels)) select.add(new Option(label, key))
-    }
-    options(filter)
-    const money = (n) => n.toLocaleString("en-US") + " ل.س"
-    function render() {
-      const metrics = $(".metrics")
-      metrics.replaceChildren()
-      for (const [state, label] of Object.entries(labels))
-        add(add(metrics, "div", label), "b", orders.filter((o) => o.state === state).length)
-      list.replaceChildren()
-      for (const { id, created, state, details: d } of orders) {
-        if (filter.value && state !== filter.value) continue
-        if (
-          ![id, d.name, d.phone, d.city, ...d.lines.map((l) => l.code)]
-            .join(" ")
-            .toLowerCase()
-            .includes(search.value.trim().toLowerCase())
-        )
-          continue
-        const card = add(list, "article")
-        const title = add(card, "div", "#" + id + " · " + d.name)
-        add(title, "small", new Date(created).toLocaleString("ar-SY"))
-        const contact = add(card, "div")
-        add(contact, "bdi", d.phone).dir = "ltr"
-        add(contact, "small", d.city)
-        add(card, "b", money(d.total))
-        const select = add(card, "select")
-        options(select)
-        select.value = select.dataset.state = state
-        select.setAttribute("aria-label", "حالة الطلب " + id)
-        select.onchange = async () => {
-          select.disabled = true
-          try {
-            await request({ id, state: select.value, previous: state })
-            await load()
-          } catch {
-            select.value = state
-          } finally {
-            select.disabled = false
-          }
-        }
-        const details = add(card, "details")
-        add(details, "summary", "تفاصيل الطلب (" + d.lines.length + ")")
-        for (const l of d.lines) {
-          const row = add(details, "div")
-          row.className = "row"
-          add(row, "bdi", l.code + " · " + l.size)
-          add(
-            row,
-            "span",
-            (l.mode === "wholesale" ? "جملة" : "مفرق") + " × " + l.count + " · " + l.units + " وحدة",
-          )
-          add(row, "b", money(l.subtotal))
-        }
-        if (d.note) add(details, "p", d.note)
-      }
-      if (!list.children.length) add(list, "p", orders.length ? "لا توجد نتائج مطابقة" : "لم تصل طلبات بعد")
-    }
-    async function request(change) {
-      $("#error").textContent = ""
-      try {
-        const response = await fetch("/api/admin/orders", {
-          method: change ? "POST" : "GET",
-          headers: { Authorization: "Bearer " + password, "Content-Type": "application/json" },
-          body: JSON.stringify(change),
-        })
-        if (!response.ok) throw Error(String(response.status))
-        return await response.json()
-      } catch (e) {
-        $("#error").textContent =
-          {
-            401: "كلمة المرور غير صحيحة",
-            409: "تغيّرت الحالة. حدّث الطلبات.",
-            503: "يجب ضبط كلمة مرور الإدارة على الخادم.",
-          }[e.message] || "تعذّر الاتصال بالخادم"
-        throw e
-      }
-    }
-    async function load() {
-      orders = await request()
-      form.hidden = true
-      $("section").hidden = $("#logout").hidden = false
-      render()
-    }
-    form.onsubmit = (e) => {
-      e.preventDefault()
-      password = $("form input").value
-      form.reset()
-      load().catch(() => {
-        password = ""
-      })
-    }
-    $("#logout").onclick = () => location.reload()
-    $("nav button").onclick = () => load().catch(() => {})
-    search.oninput = filter.onchange = render
-    async function pairing() {
-      if (!$("#wa").open || !password) return
-      try {
-        const response = await fetch("/api/admin/whatsapp", {
-          headers: { Authorization: "Bearer " + password },
-        })
-        if (!response.ok) throw Error()
-        const { number, qr } = await response.json()
-        $("#wa-status").textContent = number
-          ? "متصل +" + number
-          : qr
-            ? "امسح الرمز من الأجهزة المرتبطة في واتساب المتجر"
-            : "بانتظار الاتصال"
-        const img = $("#wa img")
-        img.hidden = !qr
-        if (qr) img.src = "data:image/svg+xml;base64," + qr
-        else img.removeAttribute("src")
-      } catch {
-        $("#wa-status").textContent = "تعذّر الاتصال"
-      }
-    }
-    $("#wa").ontoggle = pairing
-    setInterval(pairing, 5000)
-  </script>
+  <script src="/admin.js"></script>
 </html>

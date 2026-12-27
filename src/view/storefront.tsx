@@ -229,22 +229,22 @@ function Chat({ c }: View) {
     [
       "compare",
       t("مقارنة منتجين", "Compare two products"),
-      t("شو رموز المنتجين؟ مثلاً F-01 و F-02.", "Which two product codes? For example, F-01 and F-02."),
+      t(
+        "شو القطعتين اللي حابب تقارن بينهن؟ وصفلي النقشة أو اللون.",
+        "Which two products? Describe their patterns or colors.",
+      ),
     ],
     [
       "bag",
       t("إضافة منتج للطلب", "Add to my order"),
-      t(
-        "شو حابب تضيف؟ اكتب رمز المنتج والقياس والكمية.",
-        "What would you like to add? Send the product code, size and quantity.",
-      ),
+      t("شو حابب تضيف؟ وصفلي القطعة والقياس والكمية.", "Tell me the pattern, size and quantity."),
     ],
     [
       "parcel",
       t("تتبّع طلبي", "Track my order"),
       t(
-        "الصق رمز التتبّع اللي بيبدأ بـ NW- من تأكيد طلبك.",
-        "Paste the tracking code starting with NW- from your order confirmation.",
+        "ما لقيت طلب محفوظ هون. افتح المحادثة من الجهاز اللي طلبت منه.",
+        "No saved order here. Open chat on the device you ordered from.",
       ),
     ],
   ] as const
@@ -264,7 +264,7 @@ function Chat({ c }: View) {
         <h3>{t("أهلاً! كيف فيني ساعدك؟", "How can I help?")}</h3>
         <p>{t("اسألني عن الأقمشة والنقشات والأسعار.", "Ask me about fabrics, prints and prices.")}</p>
         {shortcuts.map(([icon, label, prompt]) => (
-          <button type="button" data-prompt={prompt} data-track={icon === "parcel" ? "" : undefined}>
+          <button type="button" disabled data-prompt={prompt} data-track={icon === "parcel" ? "" : undefined}>
             <Icon name={icon} size={20} />
             {label}
             <Icon name="arrow" size={17} />
@@ -288,9 +288,11 @@ function Chat({ c }: View) {
         </div>
       </template>
       <form data-chat="">
+        <small role="status" data-chat-status="" hidden />
         <div class="chat-compose">
           <input
             required
+            readOnly
             maxLength={600}
             autocomplete="off"
             enterKeyHint="send"
@@ -304,8 +306,8 @@ function Chat({ c }: View) {
         </div>
         <small id="chat-privacy">
           {t(
-            "تُرسل الأسئلة إلى OpenAI. تجنّب مشاركة بياناتك الشخصية.",
-            "Questions go to OpenAI. Leave out personal details.",
+            "نحفظ المحادثات لمراجعة الفريق ونستخدم OpenAI. تجنّب البيانات الشخصية.",
+            "Chats are saved for staff review. AI uses OpenAI. Avoid personal details.",
           )}
         </small>
       </form>

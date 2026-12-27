@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+# Cargo lists these two public package names on adjacent lines. The generic
+# key detector reads "secrets" as the field and the next package as its value.
+[[allowlists]]
+description = "Adjacent public dependency names in the WhatsApp worker lockfile"
+condition = "AND"
+paths = ['''(?:^|[/\\])service[/\\]worker[/\\]Cargo\.lock$''']
+regexTarget = "match"
+regexes = ['''^libcrux-secrets",\s+"libcrux-sha3"$''']

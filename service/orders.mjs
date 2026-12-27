@@ -1,9 +1,10 @@
-﻿import { readFileSync } from "node:fs"
-import { timingSafeEqual, createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { createHash } from "node:crypto"
 import { updateOrder, states } from "./chat.mjs"
+import { authorized, validSession } from "./inbox.mjs"
 
 const hash = (value) => createHash("sha256").update(value).digest()
-export function orders(db, whatsapp = {}) {
+export function orders(db, whatsapp = {}, inbox) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS purchases(id INTEGER PRIMARY KEY, hash TEXT UNIQUE, created INTEGER, details TEXT)",
   )
@@ -23,11 +24,8 @@ export function orders(db, whatsapp = {}) {
     const admin = req.url === "/api/admin/orders" || req.url === "/api/admin/whatsapp"
     if (!process.env.ADMIN_PASSWORD) return reply(503)
     if (admin) {
-      if (
-        !timingSafeEqual(hash(req.headers.authorization || ""), hash("Bearer " + process.env.ADMIN_PASSWORD))
-      )
-        return reply(401)
-      if (req.url === "/api/admin/whatsapp") return reply(200, whatsapp)
+      if (!authorized(req)) return reply(401)
+      if (req.url === "/api/admin/whatsapp") return req.method === "GET" ? reply(200, whatsapp) : reply(405)
       if (req.method === "GET")
         return reply(
           200,
@@ -64,9 +62,10 @@ export function orders(db, whatsapp = {}) {
           : 409,
       )
     }
-    const { name, phone, city, note, items } = body ?? {}
+    const { name, phone, city, note, items, session } = body ?? {}
     if (
       typeof name !== "string" ||
+      (session !== undefined && !validSession(session)) ||
       !name.trim() ||
       name.length > 80 ||
       typeof phone !== "string" ||
@@ -104,6 +103,7 @@ export function orders(db, whatsapp = {}) {
         return reply(429)
       }
       const code = updateOrder(db, "received")
+      if (session && inbox) inbox.link(session, hash(code).toString("hex"))
       const { lastInsertRowid: id } = db
         .prepare("INSERT INTO purchases(hash,created,details) VALUES(?,?,?)")
         .run(

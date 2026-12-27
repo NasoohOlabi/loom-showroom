@@ -88,6 +88,7 @@ for (const path of paths) {
       }
       local(el.getAttribute("src"))
       local(el.getAttribute("href"))
+      local(el.getAttribute("data-chat-module"))
       if (el.getAttribute("property") === "og:image") local(el.getAttribute("content"))
       for (const attribute of ["srcset", "data-full"]) {
         for (const src of el.getAttribute(attribute)?.split(",") ?? [])

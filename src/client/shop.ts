@@ -408,7 +408,7 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, phone, city: city.value, note: note.value, items }),
+          body: JSON.stringify({ name, phone, city: city.value, note: note.value, items, session: device() }),
           signal: AbortSignal.timeout(20000),
         },
       )
@@ -530,6 +530,7 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
       case "chat":
         show("chat")
         fitChat()
+        void enableChat()
         if (window.matchMedia("(pointer: fine)").matches) $<HTMLInputElement>("#chat input").focus()
         break
       case "close":
@@ -690,141 +691,84 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
     dialog.style.setProperty("--view-top", viewport.offsetTop + "px")
     if (atBottom) log.scrollTop = log.scrollHeight
   }
-  const chatForm = root.querySelector<HTMLFormElement>("[data-chat]")
-  if (chatForm) {
-    viewport?.addEventListener("resize", fitChat, { signal })
-    viewport?.addEventListener("scroll", fitChat, { signal })
-    const input = get<HTMLInputElement>(chatForm, "input")
-    const button = get<HTMLButtonElement>(chatForm, "button")
-    const log = $("[data-chat-log]")
-    const welcome = $(".chat-welcome")
-    const history: string[] = []
-    function bubble(text: string, customer = false) {
-      welcome.hidden = true
-      log.hidden = false
-      const message = document.createElement("div")
-      message.className = customer ? "customer" : "assistant"
-      const p = document.createElement("p")
-      p.dir = "auto"
-      p.textContent = text
-      message.append(p)
-      log.append(message)
-      log.scrollTop = log.scrollHeight
-      return p
-    }
-    for (const shortcut of $$<HTMLButtonElement>(".chat-welcome button")) {
-      shortcut.addEventListener(
-        "click",
-        () => {
-          const label = shortcut.textContent.trim()
-          const prompt = shortcut.dataset.prompt!
-          bubble(label, true)
-          bubble(prompt)
-          history.push(label, prompt)
-          input.focus()
-        },
-        { signal },
-      )
-    }
-    input.addEventListener(
-      "input",
-      () => {
-        input.dir = input.value ? "auto" : root.dir
-      },
-      { signal },
-    )
-    chatForm.addEventListener(
-      "submit",
-      async (e) => {
-        e.preventDefault()
-        const message = input.value.trim()
-        if (!message || button.disabled) return
-        input.value = ""
-        input.dir = root.dir
-        button.disabled = true
-        input.focus()
-        const privateCode = /NW-[a-f0-9]{32}/i.test(message)
-        bubble(privateCode ? t("تتبّع الطلب", "Track order") : message, true)
-        const reply = bubble(t("لحظة…", "One moment…"))
-        reply.className = "pending"
-        try {
-          const res = await fetch(
-            location.hostname === "nawla.up.railway.app"
-              ? "https://nawla-chat-production.up.railway.app/api/chat"
-              : "/api/chat",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ lang, mode, message, history: history.slice(-6) }),
-              signal: AbortSignal.timeout(35000),
-            },
-          )
-          if (res.status === 429) {
-            reply.textContent = t("بلغت حد المحادثة. حاول لاحقاً.", "Chat limit reached. Try again later.")
+  // The key is generated only for checkout or chat. No address, phone, message
+  // or tracking code is kept in localStorage. The service stores only its hash.
+  function device() {
+    const saved = local.read("device")
+    if (typeof saved === "string" && /^[0-9a-f]{64}$/.test(saved)) return saved
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) =>
+      v.toString(16).padStart(2, "0"),
+    ).join("")
+    local.write("device", key)
+    return key
+  }
+  let chatOpen: (() => void) | undefined
+  let loading = false
+  async function enableChat() {
+    if (chatOpen) return chatOpen()
+    if (loading || meeting) return
+    loading = true
+    const status = $("[data-chat-status]")
+    try {
+      const path = get<HTMLScriptElement>(document, "script[data-chat-module]").dataset.chatModule!
+      const client: typeof import("./chat") = await import(path)
+      if (signal.aborted) return
+      viewport?.addEventListener("resize", fitChat, { signal })
+      viewport?.addEventListener("scroll", fitChat, { signal })
+      const known = Boolean(local.read("device"))
+      chatOpen = client.attachChat({
+        dialog: $<HTMLDialogElement>("#chat"),
+        lang,
+        signal,
+        mode: () => mode,
+        session: device(),
+        known,
+        offer(data, reply, bubble) {
+          const row = lineFor(store, data)
+          if (!row || row.mode !== mode) {
+            reply.textContent = t("حدّد النقشة والقياس والكمية.", "Please specify pattern, size and quantity.")
             return
           }
-          if (!res.ok) throw Error()
-          const data = await res.json()
-          const states = new Map([
-            ["received", t("تم الاستلام", "Received")],
-            ["preparing", t("قيد التجهيز", "Preparing")],
-            ["shipped", t("تم الشحن", "Shipped")],
-            ["delivered", t("تم التسليم", "Delivered")],
-            ["cancelled", t("ملغى", "Cancelled")],
-          ])
-          if (data.state) {
-            reply.textContent =
-              states.get(data.state) ?? t("تحقق من رمز التتبع.", "Check your tracking code.")
-            return
-          }
-          const answer = data.action === "track" ? get(welcome, "[data-track]").dataset.prompt! : data.reply
-          reply.textContent = answer
-          if (!privateCode) history.push(message, answer.slice(0, 600))
-          if (data.action === "add") {
-            const row = lineFor(store, data)
-            if (!row || row.mode !== mode) {
-              reply.textContent = t("حدّد الرمز والقياس والكمية.", "Please specify code, size and quantity.")
+          const template = $<HTMLTemplateElement>("#chat-item")
+          const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement
+          get<HTMLImageElement>(item, "img").src = picture(row.item)
+          get(item, "strong").textContent = name(row.item)
+          get(item, "[data-code]").textContent = row.code
+          get(item, "small span").textContent = [
+            sizeText(row.item.cut, row.size, lang),
+            modeName[row.mode][lang],
+            quantityLabel(row.item, row.mode, row.count, lang),
+          ].join(" · ")
+          get(item, "[data-subtotal]").textContent = price(row.subtotal)
+          const add = get<HTMLButtonElement>(item, "button")
+          add.onclick = () => {
+            const old = lines.find((r) => lineKey(r) === lineKey(row))
+            const combined = lineFor(store, { ...row, count: row.count + (old?.count ?? 0) })
+            if (!combined || mode !== row.mode) {
+              bubble(t("تحقق من الكمية ونمط الشراء.", "Check quantity and buying mode."))
               return
             }
-            const template = $<HTMLTemplateElement>("#chat-item")
-            const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement
-            get<HTMLImageElement>(item, "img").src = picture(row.item)
-            get(item, "strong").textContent = name(row.item)
-            get(item, "[data-code]").textContent = row.code
-            get(item, "small span").textContent = [
-              sizeText(row.item.cut, row.size, lang),
-              modeName[row.mode][lang],
-              quantityLabel(row.item, row.mode, row.count, lang),
-            ].join(" · ")
-            get(item, "[data-subtotal]").textContent = price(row.subtotal)
-            const add = get<HTMLButtonElement>(item, "button")
-            add.onclick = () => {
-              const old = lines.find((r) => lineKey(r) === lineKey(row))
-              const combined = lineFor(store, { ...row, count: row.count + (old?.count ?? 0) })
-              if (!combined || mode !== row.mode) {
-                bubble(t("تحقق من الكمية ونمط الشراء.", "Check quantity and buying mode."))
-                return
-              }
-              if (old) lines = lines.map((r) => (r === old ? combined : r))
-              else lines.push(combined)
-              save()
-              add.remove()
-              bubble(t("تمت الإضافة ", "Added ") + row.code)
-              drawBag()
-              show("bag")
-            }
-            reply.after(item)
+            if (old) lines = lines.map((r) => (r === old ? combined : r))
+            else lines.push(combined)
+            save()
+            add.remove()
+            bubble(t("تمت الإضافة ", "Added ") + row.code)
+            drawBag()
+            show("bag")
           }
-        } catch {
-          reply.textContent = t("المحادثة غير متاحة حالياً.", "Chat is currently unavailable.")
-        } finally {
-          reply.className = ""
-          button.disabled = false
-          log.scrollTop = log.scrollHeight
-        }
-      },
-      { signal },
-    )
+          reply.after(item)
+        },
+      })
+      chatOpen()
+    } catch {
+      status.hidden = false
+      status.textContent = t(
+        "تعذّر تحميل المحادثة. أغلقها وحاول مجدداً.",
+        "Chat couldn't load. Close and reopen to retry.",
+      )
+    } finally {
+      loading = false
+    }
   }
   root.classList.add("ready")
   return () => {

@@ -2,3 +2,7 @@ node_modules
 worker/target
 .env*
 *.sqlite*
+*.db*
+*.test.mjs
+.local
+.git
