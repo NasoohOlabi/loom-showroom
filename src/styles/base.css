@@ -747,12 +747,20 @@ img {
   .head-inner .brand {
     gap: 5px;
     font-size: 28px;
-  }
-  #shop:lang(ar) .head-inner .brand {
-    font-size: 36px;
-  }
-  .head-inner .brand {
+    min-height: 44px;
     max-width: calc(100vw - 210px);
+  }
+  /* Keep the vowel marks inside the compact header across font engines. */
+  #shop:lang(ar) .head-inner .brand {
+    font-family: var(--text);
+    font-size: 26px;
+    padding-block-end: 0;
+  }
+  #shop:lang(ar) .head-inner .brand span {
+    padding-bottom: 0;
+  }
+  #shop:lang(ar) .head-inner .brand .blossom {
+    margin-top: 0;
   }
   #shop .head-inner .brand.long-name {
     font-size: 17px;

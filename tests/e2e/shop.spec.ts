@@ -108,6 +108,17 @@ test("one Products link opens the catalog and its category tabs in both language
     await expect(categories.last()).toHaveAttribute("aria-current", "page")
     await expect(page.locator(".tile")).toHaveCount(2)
     await page.setViewportSize(mobile)
+    const home = page.locator(".masthead .brand")
+    await fits(page)
+    const target = await home.boundingBox()
+    expect(target?.height).toBeGreaterThanOrEqual(44)
+    expect(
+      await home.locator("span").evaluate((el) => {
+        const text = el.getBoundingClientRect()
+        const mark = el.previousElementSibling!.getBoundingClientRect()
+        return Math.abs(text.top + text.height / 2 - mark.top - mark.height / 2)
+      }),
+    ).toBeLessThanOrEqual(2)
     await page.locator(".masthead [data-action=menu]").click()
     const drawer = page.locator(".mobile-nav")
     await expect(drawer.locator("a")).toHaveCount(4)
