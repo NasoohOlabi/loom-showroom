@@ -136,12 +136,13 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
     dialog.showModal()
     dialog.scrollTop = 0
   }
-  function notify(text: string, bag = false) {
+  function notify(text: string, kind?: "bag" | "success") {
     const n = $("#notice")
     const opened = root.querySelector("dialog[open]")
     ;(opened ?? root).append(n)
     get(n, "span").textContent = text
-    get(n, "button").hidden = !bag
+    get(n, "button").hidden = kind !== "bag"
+    n.classList.toggle("success", kind === "success")
     n.hidden = false
     clearTimeout(noticeTimer)
     noticeTimer = setTimeout(() => {
@@ -315,7 +316,7 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
     save()
     get<HTMLInputElement>(form, "[name=count]").value = "1"
     updateForm(form)
-    if (viewed === "order") notify(t("أُضيف ", "Added ") + row.code, true)
+    if (viewed === "order") notify(t("أُضيف ", "Added ") + row.code, "bag")
     else {
       drawBag()
       show("bag")
@@ -347,8 +348,7 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
     setSteps(node, row.count)
   }
   function drawBag() {
-    if (lines.length) $("[data-receipt]").hidden = true
-    $("[data-blank]").hidden = !!lines.length || !$("[data-receipt]").hidden
+    $("[data-blank]").hidden = !!lines.length
     $("[data-filled]").hidden = !lines.length
     $("[data-total]").textContent = price(total(lines))
     orders.replaceChildren()
@@ -414,34 +414,26 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
       )
       if (response.status !== 201) throw Error()
       const { id, code, whatsapp } = await response.json()
-      const receipt = $("[data-receipt]")
-      receipt.textContent =
-        t("استلمنا طلبك رقم ", "Order received #") +
-        id +
-        t(" · احتفظ برمز التتبع للمحادثة ", " · Save this code to track in chat ") +
-        code
-      if (/^[1-9]\d{6,14}$/.test(whatsapp)) {
-        const link = document.createElement("a")
-        link.className = "primary"
-        link.textContent = t("تابع طلبك عبر واتساب", "Track on WhatsApp")
-        link.target = "_blank"
-        link.rel = "noopener noreferrer"
+      const copyCode = $<HTMLButtonElement>("[data-copy-tracking]")
+      copyCode.hidden = !code
+      copyCode.onclick = () => void copy(code)
+      const link = $<HTMLAnchorElement>("[data-track-whatsapp]")
+      link.hidden = !/^[1-9]\d{6,14}$/.test(whatsapp)
+      if (!link.hidden) {
         link.href =
           "https://wa.me/" +
           whatsapp +
           "?text=" +
           encodeURIComponent(t("ما حالة طلبي رقم " + id + "؟", "What is the status of order #" + id + "?"))
-        receipt.append(link)
-      }
-      receipt.hidden = false
+      } else link.removeAttribute("href")
       if (JSON.stringify(items) === JSON.stringify(pack(lines))) {
         lines = []
         save()
         drawBag()
-        $("[data-blank]").hidden = true
         form.reset()
+        $<HTMLDialogElement>("#bag").close()
       }
-      receipt.scrollIntoView()
+      notify(t("استلمنا طلبك رقم ", "Order received #") + id, "success")
     } catch {
       error.textContent = t(
         "تعذّر تأكيد الطلب. يمكنك نسخ رسالة واتساب.",
