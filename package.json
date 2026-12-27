@@ -17,6 +17,7 @@
     "test:service": "node --test service/*.test.mjs",
     "package:service": "node scripts/package-service.mjs",
     "e2e": "playwright test",
+    "inspect:phone": "bun run build && node scripts/phone.ts",
     "measure": "node scripts/measure.ts",
     "audit:site": "bun scripts/audit.ts",
     "audit:live": "bun scripts/live.ts",

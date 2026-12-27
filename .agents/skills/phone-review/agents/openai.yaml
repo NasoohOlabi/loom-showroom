@@ -1,0 +1,4 @@
+interface:
+  display_name: "Phone Review"
+  short_description: "Inspect and fix Nawla phone layouts in Arabic and English"
+  default_prompt: "Use $phone-review to visually inspect the app on phones and fix confirmed issues."
