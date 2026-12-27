@@ -1,7 +1,7 @@
 import { inks } from "../edition"
 import { local, href, type Context } from "../routes"
-import { Header, Footer, DialogTitle, Stepper, Switch, ToolsButton, type View } from "./shop"
-import { Icon } from "./icons"
+import { Header, Footer, DialogTitle, Photo, Stepper, Switch, ToolsButton, type View } from "./shop"
+import { Blossom, Icon } from "./icons"
 import { Detail, Gallery, Guide, Home, PrintRoom, Trade } from "./pages"
 
 function FindDialog({ c }: View) {
@@ -197,6 +197,96 @@ function Bag({ c }: View) {
   )
 }
 
+function Chat({ c }: View) {
+  const t = local(c)
+  const shortcuts = [
+    [
+      "compare",
+      t("مقارنة منتجين", "Compare two products"),
+      t("شو رموز المنتجين؟ مثلاً F-01 و F-02.", "Which two product codes? For example, F-01 and F-02."),
+    ],
+    [
+      "bag",
+      t("إضافة منتج للطلب", "Add to my order"),
+      t(
+        "شو حابب تضيف؟ اكتب رمز المنتج والقياس والكمية.",
+        "What would you like to add? Send the product code, size and quantity.",
+      ),
+    ],
+    [
+      "parcel",
+      t("تتبّع طلبي", "Track my order"),
+      t(
+        "الصق رمز التتبّع اللي بيبدأ بـ NW- من تأكيد طلبك.",
+        "Paste the tracking code starting with NW- from your order confirmation.",
+      ),
+    ],
+  ] as const
+  return (
+    <dialog id="chat" aria-labelledby="chat-title">
+      <header class="chat-head">
+        <Blossom size={29} />
+        <h2 id="chat-title">{t("مساعد التسوّق", "Shopping assistant")}</h2>
+        <ToolsButton icon="close" action="close" label={t("إغلاق", "Close")} />
+      </header>
+      <div class="chat-welcome">
+        <div class="chat-prints">
+          {c.store.prints.slice(0, 3).map((d) => (
+            <Photo c={c} name={d.id + "-swatch"} alt="" sizes="62px" cap={112} />
+          ))}
+        </div>
+        <h3>{t("أهلاً! كيف فيني ساعدك؟", "How can I help?")}</h3>
+        <p>{t("اسألني عن الأقمشة والنقشات والأسعار.", "Ask me about fabrics, prints and prices.")}</p>
+        {shortcuts.map(([icon, label, prompt]) => (
+          <button type="button" data-prompt={prompt} data-track={icon === "parcel" ? "" : undefined}>
+            <Icon name={icon} size={20} />
+            {label}
+            <Icon name="arrow" size={17} />
+          </button>
+        ))}
+      </div>
+      <div role="log" aria-label={t("المحادثة", "Conversation")} data-chat-log="" hidden />
+      <template id="chat-item">
+        <div class="chat-item">
+          <img alt="" width={54} height={66} />
+          <div>
+            <strong />
+            <small>
+              <bdi data-code /> · <span />
+            </small>
+            <bdi data-subtotal />
+          </div>
+          <button class="primary" type="button">
+            {t("أضف للطلب", "Add to order")}
+          </button>
+        </div>
+      </template>
+      <form data-chat="">
+        <div class="chat-compose">
+          <input
+            required
+            maxLength={600}
+            autocomplete="off"
+            enterKeyHint="send"
+            aria-label={t("رسالتك", "Your message")}
+            aria-describedby="chat-privacy"
+            placeholder={t("اكتب رسالتك…", "Type your message…")}
+          />
+          <button type="submit" class="icon-btn" aria-label={t("إرسال", "Send")}>
+            <Icon name="up" />
+          </button>
+        </div>
+        <small id="chat-privacy">
+          {t(
+            "تُرسل الأسئلة إلى OpenAI. تجنّب مشاركة بياناتك الشخصية.",
+            "Questions go to OpenAI. Leave out personal details.",
+          )}
+        </small>
+      </form>
+    </dialog>
+  )
+}
+
 function Content({ c }: View) {
   const p = c.page,
     t = local(c)
@@ -245,6 +335,7 @@ export function Storefront({ c }: { c: Context }) {
       <main id="content" tabIndex={-1}>
         <Content c={c} />
       </main>
+      {!c.meeting && <Chat c={c} />}
       <Footer c={c} />
       <FindDialog c={c} />
       <QuickDialog c={c} />

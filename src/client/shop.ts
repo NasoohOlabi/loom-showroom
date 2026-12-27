@@ -465,6 +465,11 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
           )
         else void copy(origin + pathname.pathname + pathname.search)
         break
+      case "chat":
+        show("chat")
+        fitChat()
+        if (window.matchMedia("(pointer: fine)").matches) $<HTMLInputElement>("#chat input").focus()
+        break
       case "close":
         el.closest("dialog")?.close()
         break
@@ -612,6 +617,153 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
   )
   setMode(mode)
   indicators()
+  // A phone keyboard can shrink the visible area without changing the layout viewport.
+  const viewport = host.visualViewport
+  function fitChat() {
+    const dialog = $<HTMLDialogElement>("#chat")
+    if (!viewport || !dialog.open || viewport.scale !== 1) return
+    const log = $("[data-chat-log]")
+    const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 2
+    dialog.style.setProperty("--view-height", viewport.height + "px")
+    dialog.style.setProperty("--view-top", viewport.offsetTop + "px")
+    if (atBottom) log.scrollTop = log.scrollHeight
+  }
+  const chatForm = root.querySelector<HTMLFormElement>("[data-chat]")
+  if (chatForm) {
+    viewport?.addEventListener("resize", fitChat, { signal })
+    viewport?.addEventListener("scroll", fitChat, { signal })
+    const input = get<HTMLInputElement>(chatForm, "input")
+    const button = get<HTMLButtonElement>(chatForm, "button")
+    const log = $("[data-chat-log]")
+    const welcome = $(".chat-welcome")
+    const history: string[] = []
+    function bubble(text: string, customer = false) {
+      welcome.hidden = true
+      log.hidden = false
+      const message = document.createElement("div")
+      message.className = customer ? "customer" : "assistant"
+      const p = document.createElement("p")
+      p.dir = "auto"
+      p.textContent = text
+      message.append(p)
+      log.append(message)
+      log.scrollTop = log.scrollHeight
+      return p
+    }
+    for (const shortcut of $$<HTMLButtonElement>(".chat-welcome button")) {
+      shortcut.addEventListener(
+        "click",
+        () => {
+          const label = shortcut.textContent.trim()
+          const prompt = shortcut.dataset.prompt!
+          bubble(label, true)
+          bubble(prompt)
+          history.push(label, prompt)
+          input.focus()
+        },
+        { signal },
+      )
+    }
+    input.addEventListener(
+      "input",
+      () => {
+        input.dir = input.value ? "auto" : root.dir
+      },
+      { signal },
+    )
+    chatForm.addEventListener(
+      "submit",
+      async (e) => {
+        e.preventDefault()
+        const message = input.value.trim()
+        if (!message || button.disabled) return
+        input.value = ""
+        input.dir = root.dir
+        button.disabled = true
+        input.focus()
+        const privateCode = /NW-[a-f0-9]{32}/i.test(message)
+        bubble(privateCode ? t("تتبّع الطلب", "Track order") : message, true)
+        const reply = bubble(t("لحظة…", "One moment…"))
+        reply.className = "pending"
+        try {
+          const res = await fetch(
+            location.hostname === "nawla.up.railway.app"
+              ? "https://nawla-chat-production.up.railway.app/api/chat"
+              : "/api/chat",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ lang, mode, message, history: history.slice(-6) }),
+              signal: AbortSignal.timeout(35000),
+            },
+          )
+          if (res.status === 429) {
+            reply.textContent = t("بلغت حد المحادثة. حاول لاحقاً.", "Chat limit reached. Try again later.")
+            return
+          }
+          if (!res.ok) throw Error()
+          const data = await res.json()
+          const states = new Map([
+            ["received", t("تم الاستلام", "Received")],
+            ["preparing", t("قيد التجهيز", "Preparing")],
+            ["shipped", t("تم الشحن", "Shipped")],
+            ["delivered", t("تم التسليم", "Delivered")],
+            ["cancelled", t("ملغى", "Cancelled")],
+          ])
+          if (data.state) {
+            reply.textContent =
+              states.get(data.state) ?? t("تحقق من رمز التتبع.", "Check your tracking code.")
+            return
+          }
+          const answer = data.action === "track" ? get(welcome, "[data-track]").dataset.prompt! : data.reply
+          reply.textContent = answer
+          if (!privateCode) history.push(message, answer.slice(0, 600))
+          if (data.action === "add") {
+            const row = lineFor(store, data)
+            if (!row || row.mode !== mode) {
+              reply.textContent = t("حدّد الرمز والقياس والكمية.", "Please specify code, size and quantity.")
+              return
+            }
+            const template = $<HTMLTemplateElement>("#chat-item")
+            const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement
+            get<HTMLImageElement>(item, "img").src = picture(row.item)
+            get(item, "strong").textContent = name(row.item)
+            get(item, "[data-code]").textContent = row.code
+            get(item, "small span").textContent = [
+              sizeText(row.item.cut, row.size, lang),
+              modeName[row.mode][lang],
+              quantityLabel(row.item, row.mode, row.count, lang),
+            ].join(" · ")
+            get(item, "[data-subtotal]").textContent = price(row.subtotal)
+            const add = get<HTMLButtonElement>(item, "button")
+            add.onclick = () => {
+              const old = lines.find((r) => lineKey(r) === lineKey(row))
+              const combined = lineFor(store, { ...row, count: row.count + (old?.count ?? 0) })
+              if (!combined || mode !== row.mode) {
+                bubble(t("تحقق من الكمية ونمط الشراء.", "Check quantity and buying mode."))
+                return
+              }
+              if (old) lines = lines.map((r) => (r === old ? combined : r))
+              else lines.push(combined)
+              save()
+              add.remove()
+              bubble(t("تمت الإضافة ", "Added ") + row.code)
+              drawBag()
+              show("bag")
+            }
+            reply.after(item)
+          }
+        } catch {
+          reply.textContent = t("المحادثة غير متاحة حالياً.", "Chat is currently unavailable.")
+        } finally {
+          reply.className = ""
+          button.disabled = false
+          log.scrollTop = log.scrollHeight
+        }
+      },
+      { signal },
+    )
+  }
   root.classList.add("ready")
   return () => {
     lifecycle.abort()
