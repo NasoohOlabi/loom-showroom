@@ -4,12 +4,20 @@ import { fileURLToPath } from "node:url"
 import { isIP } from "node:net"
 import { chat, register } from "./chat.mjs"
 import { orders } from "./orders.mjs"
+import { demo } from "./demo.mjs"
 import { authorized, inbox } from "./inbox.mjs"
 import { whatsapp } from "./whatsapp.mjs"
 
 const origin = "https://nawla.up.railway.app"
 const customer = new Set(["/api/chat", "/api/orders", "/api/chat/history", "/api/chat/rate"])
-const staff = new Set(["/api/admin/orders", "/api/admin/whatsapp", "/api/admin/chats"])
+const staff = new Set(["/api/admin/orders", "/api/admin/whatsapp", "/api/admin/chats", "/api/admin/demo"])
+const assets = new Map([
+  ["/admin.js", new URL("./admin.js", import.meta.url)],
+  ["/wa.js", new URL("./wa.js", import.meta.url)],
+  ["/dashboard.js", new URL("./dashboard.js", import.meta.url)],
+  ["/admin.css", new URL("./admin.css", import.meta.url)],
+  ["/admin-media.css", ".cache/admin-media.css"],
+])
 const releaseFile = new URL("./release.txt", import.meta.url)
 const release = existsSync(releaseFile) ? readFileSync(releaseFile, "utf8").trim() : "local"
 
@@ -54,7 +62,7 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin")
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     )
     const reply = (status, data = {}) =>
       res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data))
@@ -62,12 +70,13 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
       if (path === "/health" && ["GET", "HEAD"].includes(req.method)) {
         return res.writeHead(200, { "Content-Type": "text/plain", "X-Nawla-Release": release }).end("ok")
       }
-      if (["/admin", "/admin/", "/admin.js"].includes(path)) {
+      if (path === "/admin" || path === "/admin/" || assets.has(path)) {
         if (req.method !== "GET") return reply(405)
-        if (path === "/admin.js")
-          return res
-            .writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" })
-            .end(readFileSync(new URL("./admin.js", import.meta.url)))
+        if (assets.has(path)) {
+          const type = path.endsWith(".css") ? "text/css" : "text/javascript"
+          const bytes = readFileSync(assets.get(path))
+          return res.writeHead(200, { "Content-Type": type + "; charset=utf-8" }).end(bytes)
+        }
         return await orderHandler(req, res)
       }
       const admin = staff.has(path)
@@ -80,7 +89,11 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
           return reply(401)
         }
         if (path === "/api/admin/chats" && req.method === "GET") return reply(200, messages.summaries())
-        if (path !== "/api/admin/chats") return await orderHandler(req, res)
+        if (path === "/api/admin/whatsapp") {
+          if (req.method === "GET") return reply(200, wa.snapshot?.() ?? wa)
+        } else if (path === "/api/admin/demo") {
+          if (req.method === "GET") return demo(db, undefined, reply)
+        } else if (path !== "/api/admin/chats") return await orderHandler(req, res)
       } else {
         if (!customer.has(path) || req.headers.origin !== origin) return reply(403)
         res.setHeader("Access-Control-Allow-Origin", origin)
@@ -110,6 +123,8 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
         return reply(400)
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) return reply(400)
+      if (path === "/api/admin/demo") return demo(db, body, reply)
+      if (path === "/api/admin/whatsapp") return wa.staff ? await wa.staff(body, reply) : reply(503)
       if (admin) return messages.staff(body, reply)
       return messages.customer(path, body, reply)
     } catch {

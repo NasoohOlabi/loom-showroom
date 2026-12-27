@@ -177,6 +177,26 @@ ${Object.entries(securityHeaders)
 `,
 )
 await presentation({ dest, kit, images, css, cssText, fontPaths, origin })
+// The staff service has its own origin. Keep its catalog pictures and typography self-contained.
+const adminMedia = []
+for (const [family, id, weight] of [
+  ["Alexandria", "alexandria", "100 900"],
+  ["Ruqaa", "aref-ruqaa", "700"],
+] as const) {
+  const license = await Bun.file(dest + "/licenses/" + id + ".txt").text()
+  const font = await Bun.file(dest + fontPaths[id]).arrayBuffer()
+  adminMedia.push(
+    `/* ${license.replaceAll("\r\n", "\n")} */\n@font-face{font-family:${family};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${Buffer.from(font).toString("base64")})}`,
+  )
+}
+for (const product of store.products) {
+  const id = photoId(product)
+  const thumb = await Bun.file(dest + images.thumbs[id]).arrayBuffer()
+  adminMedia.push(
+    `.thumb[data-photo="${id}"]{background-image:url(data:image/webp;base64,${Buffer.from(thumb).toString("base64")})}`,
+  )
+}
+await save(".cache/admin-media.css", adminMedia.join("\n"))
 await save(".cache/manifest.json", safeJson({ images, script, css, fontPaths, store, printKey, origin }))
 console.info(
   "Built",

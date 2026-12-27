@@ -21,14 +21,23 @@ The tests use disposable SQLite databases and mocked model calls. The container 
 ## Staff workflows
 
 - Open [Nawla administration](https://nawla-chat-production.up.railway.app/admin) and sign in. The shared admin credential stays in page memory. Log out when finished.
-- In **الطلبات**, filter or change an order’s state. The API checks the previous state to detect concurrent edits and calculates prices from the deployed catalog.
-- In **المحادثات**, inspect ratings and filter for negative feedback or conversations already handled by staff. Choose **إيقاف المساعد** to take over. Sending a reply or correction also pauses the assistant for that conversation. The customer retains the original answer and sees the correction separately. **استئناف المساعد** resumes automated replies.
+- The default overview and the **الطلبات**, **المخزون**, **العملاء**, **المشتريات** and **الحركات** tabs use shared demo data. The first staff visit creates the sample in a separate SQLite record. It persists across logins. Use **الإعدادات** to restore the sample from the current catalog for all staff or choose a phone layout. On mobile, find settings under **المزيد**.
+- Create an order to deduct stock, mark it paid to record a simulated collection, or cancel it to put items back and exclude that payment. Reopening checks availability again. Customer histories group orders by name and city. Demo actions never send messages, process real payments, change the public catalog or affect checkout.
+- In **المخزون**, **حركة مخزون** records a receipt, issue or physical count. Use **شراء** to order from a supplier. Confirm receipt under **المشتريات** to increase stock once. The movement log shows the resulting balance for each size. If another staff member saves first, close the form and refresh before retrying.
+- In **طلبات الموقع**, filter or change a storefront order’s state. The API checks the previous state to detect concurrent edits and calculates prices from the deployed catalog.
+- In **محادثات الموقع**, inspect ratings and filter for negative feedback or conversations already handled by staff. Choose **إيقاف المساعد** to take over. Sending a reply or correction also pauses the assistant for that conversation. The customer retains the original answer and sees the correction separately. **استئناف المساعد** resumes automated replies.
 - The browser stores a random access key for the conversation and the latest order status. Clearing site data removes device access. An order’s tracking code can be copied from the empty cart after submission and used privately in chat. Keep it confidential.
 
 Keep `ADMIN_PASSWORD`, `CHAT_DIR`, `CHAT_PROXY` and `OPENAI_API_KEY` in the service environment. Use `WA_ENABLED=0` to disable the worker. Never put a pairing QR, login credential or private customer record in a build artifact or log.
 
 ## Optional WhatsApp follow-up
 
-To connect the store phone, authenticate at /admin, expand ربط واتساب المتجر and scan with WhatsApp Linked Devices. This enables automated replies to incoming direct text messages. Unlink the device in WhatsApp to revoke access.
+Open **واتساب** in the sidebar or under **المزيد** on mobile. **تجربة المحادثات** opens five local practice conversations. They reset at logout and never contact WhatsApp.
+
+For live use, scan the pairing QR with Linked Devices on the store phone. Under **إعدادات الربط**, check the connected number and pause or resume automatic replies across this account. Unlink the device in WhatsApp to revoke access.
+
+Select a conversation to see its latest 100 messages. Use **تسلّم المحادثة** to take over before replying. Sending a staff message also pauses automation for that customer. **استئناف المساعد** enables replies to future messages when account automation is on. A takeover discards an unfinished model response. It cannot recall a message already handed to the worker. If sending is unconfirmed, check the phone before retrying.
+
+The private SQLite volume retains account and customer numbers, chat addresses, handoff state and incoming text plus confirmed outgoing messages from this service. The inbox shows contacts for the connected store number only. Direct replies from another device and older phone history are not imported. The demo reset leaves these records untouched.
 
 The Rust worker skips history and ignores groups and self messages. The in-process MCP server binds the sender number before reading up to ten recent matching purchases. Local Syrian mobile numbers are normalized to +963. Order lines, totals, status and catalog data are provided to the model alongside the incoming message. Customer names, delivery details and notes are excluded from order context. The agent cannot create or change orders. Use checkout to place an order. The WhatsApp link on the receipt appears only while the worker reports a connected number.

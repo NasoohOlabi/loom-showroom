@@ -73,6 +73,7 @@ test("a shopper can rate, receive a staff correction, reopen history and track o
     await staff.goto(base + "/admin")
     await staff.getByLabel("كلمة المرور").fill(password)
     await staff.getByRole("button", { name: "دخول", exact: true }).click()
+    await staff.locator("#orders-tab").click()
     await expect(staff.locator("#list")).toContainText("Local buyer")
     await staff.locator("#list select").selectOption("shipped")
     await expect(staff.locator("#list select")).toHaveAttribute("data-state", "shipped")

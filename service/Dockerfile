@@ -12,7 +12,8 @@ FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05
 WORKDIR /app
 COPY --from=worker /build/target/debug/nawla-whatsapp /usr/local/bin/
 COPY --from=deps /app/node_modules ./node_modules
-COPY *.mjs admin.html admin.js release.txt ./
+COPY *.mjs admin.html admin.js dashboard.js wa.js admin.css release.txt ./
+COPY admin-media.css .cache/admin-media.css
 COPY catalog.json .cache/manifest.json
 ENV WA_ENABLED=1
 CMD ["node","chat-server.mjs"]
