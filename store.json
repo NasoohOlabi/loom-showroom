@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "brand": {
+    "ar": "نَوْلة",
+    "en": "Nawla"
+  },
+  "featured": "jasmine",
+  "ink": "indigo",
+  "mode": "wholesale",
+  "entrance": "home",
+  "homewear": true,
+  "rates": [],
+  "extras": []
+}

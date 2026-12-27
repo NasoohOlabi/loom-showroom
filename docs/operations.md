@@ -1,0 +1,114 @@
+# Operating the Nawla showroom
+
+The [public website](https://nawla.up.railway.app/) is a sample catalog. Anyone with the URL can use it, including the [studio](https://nawla.up.railway.app/studio/). The studio has no publishing credentials. It edits a copy in the current browser. Neither the site nor the offline file places an order or sends a message.
+
+## How to change a collection
+
+| Who | Action | Check before handing over |
+| --- | --- | --- |
+| Owner | Decide how to sell the item. In the studio change a unit price, change a category by a percentage, or add a new roll. | Check both rates after rounding, usable width, metres per roll, pieces per pack, permitted cuts and image rights. |
+| Content lead | Pick a home page. Review both languages and the actual campaign view on a phone. | Ask a buyer to identify a matching fabric and sheet, and confirm the draft labels. Save the change report for review. |
+| Developer | Export the JSON, validate it, inspect the difference from the current edition and rebuild. | Send the reviewed preview to the owner through the agreed private channel. Only the release operator updates Railway. |
+| Seller | Review the released product, price list and QR destination. | Replace stale price-bearing artwork. Verify availability, batch, delivery charges and payment terms before confirming a real sale. |
+
+A demo edit takes effect in the preview, order calculator and campaign artwork immediately. It needs one reviewed release to reach all visitors. A change to the catalog model also updates the generated bilingual pages, including every individual size. There is no separate mobile catalog to maintain.
+
+The pricing panel applies its percentage to current values, including earlier edits. The change report shows each affected size. Undo returns to the preceding edit. Export an important draft before resetting, reloading or switching devices. Use a single editor tab and compare the export with the latest approved version before applying it. Two people editing separate copies need someone to reconcile their changes.
+
+### Two changes to rehearse with the owner
+
+The studio produced both of these files. Open **Import** and select either one. Compare the result in the phone preview, open the change report, then reset before the next demonstration. A team member can use the same file with the build commands below.
+
+| What the owner asks for | What changes together | One local rebuild |
+| --- | --- | ---: |
+| “Lead with matching pieces for the home.” | [Dar Rumman](../examples/dar-rumman.json) opens the pomegranate print room, uses retail prices and hides homewear. | 1.48 s |
+| “My regular buyers order by code. Can we add lemon and raise fabric prices?” | [Lemon House](../examples/lemon-house.json) opens quick order, adds F-07 and raises the rates for the 12 existing combinations of fabric and width by 10%, rounding each unit price. | 1.77 s |
+
+These are individual local timings from the pitch rehearsal with the image cache populated. The first build with an empty image cache took 48 seconds on the same machine. Neither timing includes content preparation, human review, production upload or publishing. A new photo can take extra time to process. Both edited catalogs passed their link checks and excluded the earlier price book.
+
+### Preview a handoff
+
+The root configuration is [store.json](../store.json). Base products and rules live in [the catalog](../src/catalog.ts). An owner export can include photographs. Review it privately and keep the original out of version control until the approved public edition is ready.
+
+```powershell
+bun install --frozen-lockfile
+bun run build --kit ./.cache/owner-review.json
+bun run audit:site --kit ./.cache/owner-review.json
+bun run start
+```
+
+Open the loopback address that the server prints. Inspect both languages, then stop it before Playwright starts its own server. Run `bun run build` to return to the checked-in edition. Running `bun run rehearse` creates a temporary example of this procedure with a different brand, an uploaded fabric, hidden homewear, new prices and a different front page. It restores the default build on exit.
+
+## Release from this repository
+
+Use Bun 1.4.5, Node 24 and a signed-in Railway CLI account with access to a dedicated Railway Website. PowerShell commands below run from the project root. For a first deployment, create the ignored `.local` folder, copy [the configuration template](../examples/railway.example.json) to `.local/railway.json` and fill in the workspace name and ID, project name and ID, Website service ID and assigned service domain. Use the bare host without `https://` or a trailing slash. Keep account tokens outside the file.
+
+The script pins the CLI version and checks both names and IDs, the production environment and the live service domain before uploading. It stops if the local configuration is missing or the account points elsewhere. For a different domain, also set `SITE_ORIGIN` to its HTTPS URL when building the handout and reviewing the campaign links. The sample links in this repository point to the public Nawla demo.
+
+1. Incorporate the reviewed settings in `store.json`. Inspect the Git diff. If sample codes or expected numbers change, update the checks, pitch notes and example campaign accordingly. Check the last good release is identifiable.
+2. Install browsers once with `bunx playwright install chromium firefox webkit`. Build the meeting kit if the printed prices, photos or address changed. Instructions follow below. A regular deploy does not need Python.
+3. Run the tests and a dry run. Verify the print file is present if this edition is meant to include it.
+4. Use the second block when the release is approved. It uploads only `dist` as a Railway Website. No GitHub integration or running application service is required.
+
+```powershell
+bun run verify
+.\scripts\deploy.ps1
+Test-Path -LiteralPath dist/Nawla-prices.pdf
+```
+
+```powershell
+.\scripts\deploy.ps1 -Deploy -Message 'Publish approved collection'
+```
+
+The deployment script waits up to two minutes for the public home page and studio to match the build. The public check then fetches each published document and asset, plus a deliberate missing route. It compares response bytes with the local files, checks HTTP status, content types, cache policy, compression and security headers. A successful deployment signal can precede the new release at your network edge. If the previous edition is still being served, check the domain and latest deployment in Railway and repeat the comparison with `bun run audit:live` after it switches. Investigate any remaining differences before sharing links or artwork.
+
+Use the actual public site for a final browser check. The tests use isolated browser contexts and local clipboard substitutes. They never send WhatsApp messages.
+
+```powershell
+$env:SHOP_URL = 'https://nawla.up.railway.app'
+try {
+    bun run e2e
+    bun run measure
+} finally {
+    Remove-Item -LiteralPath Env:SHOP_URL
+}
+```
+
+If a released price or journey is wrong, pause the related promotion. In the Website service open **Deployments**, choose the last verified release and use **Rollback**. Compare it with the matching Git revision before resuming the promotion. Restore its handout and check any QR links already printed. See [Railway's instructions for static releases](https://docs.railway.com/websites#zero-purge-deploys-and-instant-rollbacks).
+
+## Rebuild the meeting material
+
+The checked-in price book is ready to use. To regenerate it, install the optional print dependencies in an isolated Python environment. The original build used Python 3.13. Leave the environment outside the tracked sources.
+
+```powershell
+python -m venv .cache/print-tools
+.\.cache\print-tools\Scripts\Activate.ps1
+python -m pip install -r requirements-meeting.txt
+bunx playwright install chromium
+bun run kit
+```
+
+This runs the static build, produces the price book and campaign examples, builds again to attach the new price book, then assembles the guide and archive. It checks every printed item code, page link and the post and counter QR destinations. Inspect the PDF and both languages of all campaign artwork after changes. `bun run pack` alone reuses existing artwork and requires a matching PDF. The package is specific to this sample meeting. Revise the examples in the [Arabic guide](pitch-ar.md), [campaign plan](campaign.md) and [launcher](../scripts/guide.tsx) before using different merchandise or quoting different figures.
+
+| Local result | Use |
+| --- | --- |
+| `meeting/Start.html` | Read the Arabic walkthrough. Open the live or offline journeys. Scan the Jasmine QR with a connected phone. |
+| `meeting/Nawla.html` | Standalone showroom, editor, artwork exports and calculator. Open directly in a modern desktop browser without a connection. |
+| `meeting/campaign/` | Three sample placements in two languages, with captions and matching public links. |
+| `meeting/drafts/` | Two fictional editions exported from the studio. Import either JSON into the preview and review what changed. |
+| `output/pdf/` | Bilingual price book and a release fingerprint. Keep the two files together in Git. |
+| `output/Nawla-pitch.zip` | Copy to the presentation computer, extract the archive and open `Start.html`. Use the full folder so the links work. |
+
+The build skips an older PDF when the catalog, imagery or origin fingerprint changes or the file digest differs. This avoids publishing an outdated price list. The optional handout and generated photos are the only meeting assets needed by the storefront. Internal context, source files, notes and the archive stay outside `dist`.
+
+## Keep the running cost legible
+
+[Railway Websites](https://docs.railway.com/websites#limits-and-pricing) currently serves static sites without an always-on server or metered static requests and bandwidth. [Workspace subscriptions](https://docs.railway.com/pricing) are separate. Check the actual account and terms before making a commercial promise. A custom domain, staff time, artwork, messaging services and promotion can all affect the cost.
+
+Use the [cost calculator](https://nawla.up.railway.app/en/studio/#cost) with the owner's numbers in USD. Monthly cost before ads equals the annual domain fee divided by twelve, plus the monthly workspace allocation and support. Add planned monthly advertising for the combined monthly budget. The annual view covers twelve months at those inputs. Development, new photography, taxes, fulfilment and any future payment, messaging or inventory integration are outside this estimate. A zero estimate assumes the included address, no allocated subscription and no other expenses entered.
+
+## What stays on the device
+
+The public site saves the selected buying mode, favourites and line items in browser storage when available. It recalculates rates from the current catalog. The current campaign reference belongs to the tab. City, delivery comments and edited messages remain in the open form. Copying a draft puts its text on the device clipboard. There is no analytics pixel, customer database or API call to WhatsApp in the demo. Railway handles ordinary web requests.
+
+The preview uses a separate storage namespace. A local upload can appear in the exported JSON and in the published files if an operator later accepts it. The studio, both price tiers and all published product data are public. The no-index directive discourages indexing and provides no access control. If a merchant requires private pricing, authenticated buyers, live stock or an actual recipient, scope and approve those changes before taking real orders.

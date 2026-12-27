@@ -1,0 +1,10 @@
+dist
+meeting
+tmp
+.cache
+photos
+output
+artifacts
+playwright-report
+test-results
+node_modules

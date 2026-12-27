@@ -1,0 +1,4 @@
+# Optional. Only used when regenerating the printable handout.
+pypdf==7.4.2
+fonttools==4.61.1
+Brotli==1.2.1

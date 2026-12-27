@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "brand": {
+    "ar": "بيت الليمون",
+    "en": "Lemon House"
+  },
+  "featured": "fabric-07",
+  "ink": "olive",
+  "mode": "wholesale",
+  "entrance": "order",
+  "homewear": true,
+  "rates": [
+    {
+      "code": "F-01",
+      "size": "150",
+      "retail": 352,
+      "wholesale": 270
+    },
+    {
+      "code": "F-01",
+      "size": "240",
+      "retail": 512,
+      "wholesale": 396
+    },
+    {
+      "code": "F-02",
+      "size": "150",
+      "retail": 374,
+      "wholesale": 292
+    },
+    {
+      "code": "F-02",
+      "size": "240",
+      "retail": 545,
+      "wholesale": 424
+    },
+    {
+      "code": "F-03",
+      "size": "150",
+      "retail": 325,
+      "wholesale": 242
+    },
+    {
+      "code": "F-03",
+      "size": "240",
+      "retail": 468,
+      "wholesale": 363
+    },
+    {
+      "code": "F-04",
+      "size": "150",
+      "retail": 308,
+      "wholesale": 237
+    },
+    {
+      "code": "F-04",
+      "size": "240",
+      "retail": 462,
+      "wholesale": 358
+    },
+    {
+      "code": "F-05",
+      "size": "150",
+      "retail": 369,
+      "wholesale": 275
+    },
+    {
+      "code": "F-05",
+      "size": "240",
+      "retail": 528,
+      "wholesale": 407
+    },
+    {
+      "code": "F-06",
+      "size": "150",
+      "retail": 341,
+      "wholesale": 259
+    },
+    {
+      "code": "F-06",
+      "size": "240",
+      "retail": 495,
+      "wholesale": 380
+    }
+  ],
+  "extras": [
+    {
+      "number": "07",
+      "width": 160,
+      "metres": 30,
+      "name": {
+        "ar": "ليمون الشام",
+        "en": "Damascus lemon"
+      },
+      "retail": 310,
+      "wholesale": 240,
+      "art": "lemon"
+    }
+  ],
+  "uploads": {}
+}

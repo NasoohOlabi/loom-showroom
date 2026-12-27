@@ -1,0 +1,401 @@
+.hero {
+  height: clamp(440px, 40.5vw, 740px);
+  position: relative;
+  isolation: isolate;
+  color: white;
+  background: #3c4025;
+}
+.hero > picture,
+.story > picture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 50%, #151b0c21 75%, #111a1029);
+}
+.hero-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  direction: rtl;
+}
+.hero-copy {
+  width: 42%;
+  max-width: 620px;
+  padding-inline-start: 1.75%;
+  padding-bottom: 1.8%;
+  text-align: right;
+}
+#shop:lang(en) .hero-copy {
+  direction: ltr;
+  text-align: left;
+  padding-inline-start: 6%;
+  width: 44%;
+}
+#shop .hero-copy h1 {
+  font-size: clamp(56px, 6.6vw, 112px);
+  letter-spacing: 0;
+  line-height: 1.3;
+  color: white;
+}
+#shop:lang(en) .hero-copy h1 {
+  font-size: clamp(54px, 5.7vw, 98px);
+  line-height: 0.99;
+  letter-spacing: -0.05em;
+  max-width: 9em;
+}
+.hero-copy p {
+  margin-block: 14px 28px !important;
+  font-size: clamp(17px, 1.42vw, 24px);
+  font-weight: 400;
+  max-width: 22em;
+  line-height: 1.85;
+  text-wrap: pretty;
+}
+#shop:lang(en) .hero-copy p {
+  line-height: 1.45;
+  margin-block-start: 23px !important;
+}
+.hero-cta {
+  min-height: 54px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 60px;
+  padding-inline: 28px;
+  gap: 26px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.hero-cta:hover {
+  background: #ffe59c;
+  color: #1e351b;
+}
+.hero :focus-visible {
+  outline-color: white;
+}
+.pin {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: 31px;
+  height: 31px;
+  border-radius: 100%;
+  background: #fffffff5;
+  color: var(--night);
+  box-shadow:
+    0 0 0 6px #ffffff55,
+    0 1px 5px #0e122626;
+  transform: translate(-50%, -50%);
+  transition: box-shadow 0.16s;
+}
+.pin::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.pin-olive {
+  left: 27%;
+  top: 17%;
+}
+.pin-pomegranate {
+  left: 35.5%;
+  top: 41%;
+}
+.pin-jasmine {
+  left: 43.5%;
+  top: 70%;
+}
+.pin > span {
+  position: absolute;
+  left: calc(100% + 13px);
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 550;
+  padding: 7px 12px;
+  border-radius: 5px;
+  box-shadow: 0 3px 15px #16152117;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.pin:hover,
+.pin:focus-visible {
+  box-shadow: 0 0 0 9px #fff6;
+}
+.pin:is(:hover, :focus-visible) span {
+  visibility: visible;
+}
+.fabric-bar,
+.print-head {
+  display: flex;
+  align-items: center;
+  gap: clamp(35px, 6vw, 98px);
+  padding-block: clamp(30px, 3vw, 54px);
+}
+.fabric-bar {
+  border-bottom: 1px solid var(--line);
+}
+.swatch-heading {
+  flex: none;
+}
+#shop .swatch-heading h2 {
+  font-size: clamp(31px, 2.7vw, 45px);
+  color: var(--ink);
+}
+.swatch-heading .text-link {
+  margin-top: 3px;
+  color: var(--muted);
+}
+.fabric-bar .swatches,
+.print-head .swatches {
+  flex: 1;
+}
+.story {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  direction: ltr;
+  min-height: clamp(365px, 36vw, 660px);
+  background: #343d24;
+  color: white;
+}
+.story > div {
+  width: 45%;
+  padding: 6vw 5vw 6vw 3vw;
+}
+#shop[dir="rtl"] .story > div {
+  direction: rtl;
+}
+.story > picture img {
+  object-position: center 25%;
+}
+.story p {
+  margin-block: 18px !important;
+  font-size: 18px;
+  line-height: 1.7;
+  max-width: 26em;
+}
+.story a {
+  color: white;
+  border-bottom: 1px solid #ffffff99;
+}
+.trade-link {
+  padding-block: clamp(44px, 6vw, 112px);
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+.trade-link h2,
+.trade-link > .blossom {
+  color: var(--ink);
+}
+.trade-link p {
+  color: var(--muted);
+  margin-top: 8px !important;
+}
+.trade-link .primary {
+  margin-inline-start: auto;
+  flex: none;
+}
+@media (min-width: 1900px) {
+  .hero {
+    height: 40vw;
+  }
+}
+@media (min-width: 701px) and (max-width: 1010px) {
+  .hero > picture img {
+    object-position: 46% center;
+  }
+  .hero-copy {
+    width: 43%;
+    padding: 0;
+  }
+  #shop:lang(en) .hero-copy {
+    padding: 0 1% 0 3%;
+  }
+  #shop .hero-copy h1 {
+    font-size: 6.7vw;
+  }
+  .hero-copy p {
+    font-size: 16px;
+  }
+  .pin-olive {
+    left: 22%;
+  }
+  .pin-pomegranate {
+    left: 31.7%;
+  }
+  .pin-jasmine {
+    left: 42.5%;
+  }
+  .fabric-bar,
+  .print-head {
+    flex-flow: column;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .swatch-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .trade-link > .blossom {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .hero {
+    height: auto;
+    width: 100%;
+    aspect-ratio: 4/5;
+    min-height: 455px;
+    max-height: 750px;
+  }
+  .hero > picture img {
+    object-position: center top;
+  }
+  .hero::before {
+    background: linear-gradient(to bottom, #0f190c33, transparent 54%);
+  }
+  .hero-inner {
+    align-items: flex-start;
+  }
+  .hero-copy,
+  #shop:lang(en) .hero-copy {
+    width: 100%;
+    max-width: none;
+    padding: clamp(17px, 5.8vw, 37px) 2px 0;
+    text-align: center;
+  }
+  #shop .hero-copy h1 {
+    font-size: clamp(40px, 11.3vw, 68px);
+    line-height: 1.35;
+  }
+  #shop:lang(en) .hero-copy h1 {
+    font-size: clamp(34px, 8.4vw, 55px);
+    max-width: none;
+    line-height: 1.13;
+  }
+  .hero-copy p,
+  #shop:lang(en) .hero-copy p {
+    font-size: clamp(13px, 3.55vw, 18px);
+    line-height: 1.75;
+    max-width: 22em;
+    margin: 5px auto 13px !important;
+    text-wrap: balance;
+  }
+  #shop:lang(en) .hero-copy p {
+    font-size: clamp(14px, 3.8vw, 19px);
+    line-height: 1.45;
+    margin-top: 10px !important;
+  }
+  .hero-cta {
+    font-size: 14px;
+    min-height: 44px;
+    padding: 10px 20px;
+    gap: 18px;
+  }
+  .pin {
+    width: 26px;
+    height: 26px;
+    box-shadow: 0 0 0 4px #ffffff59;
+  }
+  .pin-olive {
+    left: 61%;
+    top: 48%;
+  }
+  .pin-pomegranate {
+    left: 83%;
+    top: 64%;
+  }
+  .pin-jasmine {
+    left: 60%;
+    top: 79%;
+  }
+  .pin > span {
+    left: auto;
+    right: calc(100% + 11px);
+  }
+  .fabric-bar,
+  .print-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+    padding-block: 25px;
+  }
+  .swatch-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #shop .swatch-heading h2 {
+    font-size: clamp(23px, 6.6vw, 32px);
+  }
+  .swatch-heading .text-link {
+    font-size: 12px;
+    margin: 0;
+    gap: 4px;
+  }
+  .story {
+    display: block;
+    background: var(--ink);
+  }
+  .story > picture,
+  .story:has(> template)::before {
+    display: block;
+    position: relative;
+    aspect-ratio: 1.32;
+    height: auto;
+    z-index: 0;
+  }
+  .story noscript > picture {
+    position: relative !important;
+    aspect-ratio: 1.32;
+    height: auto;
+    z-index: 0 !important;
+  }
+  .story:has(> template)::before {
+    content: "";
+  }
+  .story > picture img {
+    object-position: 5% top;
+  }
+  .story > div {
+    width: auto;
+    padding: 27px var(--gutter);
+  }
+  .story p {
+    font-size: 15px;
+    margin: 9px 0 5px !important;
+  }
+  .trade-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .trade-link > .blossom {
+    display: none;
+  }
+  .trade-link .primary {
+    margin: 0;
+  }
+}
+@media (max-width: 370px) {
+  .hero {
+    min-height: 470px;
+  }
+  #shop .hero-copy h1 {
+    font-size: 38px;
+  }
+  #shop:lang(en) .hero-copy h1 {
+    font-size: 29px;
+  }
+}

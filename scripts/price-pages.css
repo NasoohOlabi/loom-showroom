@@ -1,0 +1,233 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+p {
+  margin: 0;
+}
+body {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+  color: #19283b;
+}
+.price-page {
+  --blue: #193c82;
+  --muted: #4e5e73;
+  width: 210mm;
+  height: 296.8mm;
+  position: relative;
+  padding: 10mm 13mm 0;
+  break-before: page;
+  font:
+    400 9pt/1.35 Alexandria,
+    DM,
+    Arial,
+    sans-serif;
+}
+.price-page:lang(en) {
+  font-family: DM, Alexandria, Arial, sans-serif;
+}
+.price-page:first-child {
+  break-before: avoid;
+}
+header,
+.wordmark,
+.title,
+.item {
+  display: flex;
+  align-items: center;
+}
+header,
+.title {
+  justify-content: space-between;
+}
+header {
+  height: 13mm;
+  padding-bottom: 3mm;
+  border-bottom: 0.3mm solid var(--blue);
+  color: var(--blue);
+}
+.wordmark {
+  gap: 2mm;
+  font:
+    700 23pt/1 Ruqaa,
+    serif;
+}
+.wordmark:lang(en) {
+  font:
+    600 19pt/1 Fraunces,
+    serif;
+  letter-spacing: -0.7pt;
+}
+.wordmark svg {
+  width: 9mm;
+  height: 9mm;
+}
+.title {
+  height: 19mm;
+  color: var(--blue);
+}
+h1 {
+  font:
+    700 23pt/1.2 Ruqaa,
+    serif;
+}
+h1:lang(en) {
+  font:
+    600 21pt/1.2 Fraunces,
+    serif;
+  letter-spacing: -0.65pt;
+}
+.title bdi {
+  font-size: 8pt;
+}
+.band {
+  display: grid;
+  grid-template-columns: 39% 17% 14% 14% 16%;
+  align-items: center;
+  text-align: center;
+  padding: 0 1mm;
+  background: #e6edf9;
+  color: var(--blue);
+  font-size: 9pt;
+  font-weight: 600;
+  height: 13mm;
+  border-block: 0.2mm solid #d5e0f0;
+}
+.band span:first-child {
+  text-align: start;
+  padding-inline-start: 2mm;
+}
+.band small {
+  display: block;
+  font-weight: 400;
+  font-size: 7.5pt;
+  margin-top: 0.3mm;
+}
+article {
+  height: 34.6mm;
+  display: grid;
+  grid-template-columns: 39% 61%;
+  align-items: center;
+  padding: 0 1mm;
+  border-bottom: 0.2mm solid #d2dbe5;
+}
+.item {
+  gap: 3mm;
+  color: inherit;
+  text-decoration: none;
+}
+.item img {
+  width: 23.2mm;
+  height: 28.8mm;
+  object-fit: cover;
+  border-radius: 1mm;
+}
+.item strong {
+  display: block;
+  font-size: 11pt;
+  color: var(--blue);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.item small {
+  font-size: 8.6pt;
+  color: var(--muted);
+}
+.code {
+  font:
+    600 8.5pt/1.4 DM,
+    Arial,
+    sans-serif;
+  letter-spacing: 0.7pt;
+  color: var(--muted);
+}
+.prices > div {
+  display: grid;
+  grid-template-columns: 17fr 14fr 14fr 16fr;
+  text-align: center;
+  align-items: center;
+  min-height: 8.1mm;
+  font-size: 10pt;
+  font-family: DM, Alexandria, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.prices > div + div {
+  border-top: 0.2mm solid #e6ecf2;
+}
+.prices > div span {
+  font-size: 9pt;
+}
+.prices > div bdi:last-child {
+  font-weight: 700;
+  color: var(--blue);
+}
+.finished article {
+  height: 20.9mm;
+}
+.finished .item {
+  gap: 2.5mm;
+}
+.finished img {
+  width: 13.6mm;
+  height: 17mm;
+}
+.finished .item strong {
+  font-size: 8.7pt;
+  line-height: 1.35;
+}
+.finished .item small,
+.finished .code {
+  font-size: 7.6pt;
+}
+.finished .prices > div {
+  font-size: 9pt;
+  min-height: 4.7mm;
+}
+.finished .prices > div span {
+  font-size: 8pt;
+}
+footer {
+  position: absolute;
+  inset: auto 13mm 8mm;
+  height: 19mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding-inline: 22mm 14mm;
+  color: var(--blue);
+}
+footer p {
+  font-size: 7.8pt;
+  margin-top: 1mm;
+  color: var(--muted);
+}
+.order-code {
+  position: absolute;
+  inset-inline-start: -1.5mm;
+  top: -1mm;
+  width: 21mm;
+  height: 21mm;
+  color: inherit;
+}
+.order-code svg {
+  width: 100%;
+  height: 100%;
+}
+.page-number {
+  position: absolute;
+  right: 0;
+  font:
+    600 8pt DM,
+    sans-serif;
+}
+footer:lang(ar) .page-number {
+  left: 0;
+  right: auto;
+}
