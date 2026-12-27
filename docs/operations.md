@@ -1,6 +1,6 @@
 # Operating the Nawla showroom
 
-The [public website](https://nawla.up.railway.app/) is a sample catalog. Anyone with the URL can use it, including the [studio](https://nawla.up.railway.app/studio/). The studio has no publishing credentials. It edits a copy in the current browser. Neither the site nor the offline file places an order or sends a message.
+The [public website](https://nawla.up.railway.app/) has a sample catalog and live order submission. Use the [studio](https://nawla.up.railway.app/studio/) or its offline file for rehearsals. Both edit a private copy in the current browser and offer only a draft inquiry. The studio has no publishing credentials.
 
 ## How to change a collection
 
@@ -8,7 +8,7 @@ The [public website](https://nawla.up.railway.app/) is a sample catalog. Anyone 
 | --- | --- | --- |
 | Owner | Decide how to sell the item. In the studio change a unit price, change a category by a percentage, or add a new roll. | Check both rates after rounding, usable width, metres per roll, pieces per pack, permitted cuts and image rights. |
 | Content lead | Pick a home page. Review both languages and the actual campaign view on a phone. | Ask a buyer to identify a matching fabric and sheet, and confirm the draft labels. Save the change report for review. |
-| Developer | Export the JSON, validate it, inspect the difference from the current edition and rebuild. | Send the reviewed preview to the owner through the agreed private channel. Only the release operator updates Railway. |
+| Developer | Export the JSON, validate it, inspect the difference from the current edition and rebuild. | Share the reviewed preview privately with the owner. Merge approved changes to publish. |
 | Seller | Review the released product, price list and QR destination. | Replace stale price-bearing artwork. Verify availability, batch, delivery charges and payment terms before confirming a real sale. |
 
 A demo edit takes effect in the preview, order calculator and campaign artwork immediately. It needs one reviewed release to reach all visitors. A change to the catalog model also updates the generated bilingual pages, including every individual size. There is no separate mobile catalog to maintain.
@@ -39,7 +39,22 @@ bun run start
 
 Open the loopback address that the server prints. Inspect both languages, then stop it before Playwright starts its own server. Run `bun run build` to return to the checked-in edition. Running `bun run rehearse` creates a temporary example of this procedure with a different brand, an uploaded fabric, hidden homewear, new prices and a different front page. It restores the default build on exit.
 
-## Release from this repository
+## GitHub Actions
+
+[Storefront CI/CD](https://github.com/NasoohOlabi/loom-showroom/actions/workflows/storefront.yml) runs on pull requests into `main` and every push to `main`, including merges. It publishes only the static Website. The order and chat service, its database and its admin credentials have a separate release process.
+
+1. **Verify storefront** installs the frozen lockfile, checks high and critical dependency advisories, runs type and unit checks, builds the site once and verifies generated pages. Playwright exercises Chromium, Firefox and WebKit. The browser suite intercepts checkout and chat requests. Five cold mobile loads must meet their transfer and layout budgets.
+2. **Deploy and verify Railway** runs only for a successful current `main` revision. It downloads the artifact by ID, checks its digest, verifies the CLI checksum and tests the active service domain. Uploads run one at a time. An older rerun cannot replace a newer commit.
+3. Check the run summary and the [production deployment](https://github.com/NasoohOlabi/loom-showroom/deployments/production). The job compares the public responses with the tested files, including the admin redirect and a missing page. A failed live comparison can mean the new version is already serving. Inspect the live audit before deciding whether to roll back.
+
+### Controls and recovery
+
+- **Run workflow** defaults to verification only. Select `main` and enable **Deploy the current main commit** to rebuild, verify and publish that commit. The website and its live audit are available for seven days. Failed browser runs retain diagnostics for three days.
+- To pause new releases, set the Actions repository variable `NAWLA_DEPLOYS_PAUSED` to `true`. Wait for any active upload to finish. Remove the variable to resume publication, then use **Run workflow** for a missed release.
+- For an urgent rollback, pause publishing, restore the previous working Website deployment in Railway and verify the site. Revert the bad change in Git, merge the correction and resume publication. Keep the Railway GitHub source disconnected to avoid duplicate deployments.
+- The GitHub `production` environment accepts only the `main` branch. Its secrets are `RAILWAY_PROJECT_ID`, `RAILWAY_SERVICE_ID` and `RAILWAY_TOKEN`. Use the Website service ID and a [Railway project token](https://docs.railway.com/cli/deploying) for production. Rotate it by replacing the token in this environment, verifying a release and revoking the old token.
+
+## Manual release fallback
 
 Use Bun 1.4.5, Node 24 and a signed-in Railway CLI account with access to a dedicated Railway Website. PowerShell commands below run from the project root. For a first deployment, create the ignored `.local` folder, copy [the configuration template](../examples/railway.example.json) to `.local/railway.json` and fill in the workspace name and ID, project name and ID, Website service ID and assigned service domain. Use the bare host without `https://` or a trailing slash. Keep account tokens outside the file.
 
@@ -48,7 +63,7 @@ The script pins the CLI version and checks both names and IDs, the production en
 1. Incorporate the reviewed settings in `store.json`. Inspect the Git diff. If sample codes or expected numbers change, update the checks, pitch notes and example campaign accordingly. Check the last good release is identifiable.
 2. Install browsers once with `bunx playwright install chromium firefox webkit`. Build the meeting kit if the printed prices, photos or address changed. Instructions follow below. A regular deploy does not need Python.
 3. Run the tests and a dry run. Verify the print file is present if this edition is meant to include it.
-4. Use the second block when the release is approved. It uploads only `dist` as a Railway Website. No GitHub integration or running application service is required.
+4. Pause automatic uploads before using the second block. It uploads only `dist` as a Railway Website. Restore automatic publishing after confirming the source in Git matches the intended release.
 
 ```powershell
 bun run verify
@@ -109,6 +124,6 @@ Use the [cost calculator](https://nawla.up.railway.app/en/studio/#cost) with the
 
 ## What stays on the device
 
-The public site saves the selected buying mode, favourites and line items in browser storage when available. It recalculates rates from the current catalog. The current campaign reference belongs to the tab. City, delivery comments and edited messages remain in the open form. Copying a draft puts its text on the device clipboard. There is no analytics pixel, customer database or API call to WhatsApp in the demo. Railway handles ordinary web requests.
+The public site saves the selected buying mode, favourites and line items in browser storage when available. It recalculates rates from the current catalog. The current campaign reference belongs to the tab. Copying a draft puts its text on the device clipboard. **Place order** submits the name, phone, city, delivery note and order lines to the separate order service. The shopping assistant sends chat requests there too. Keep real customer information out of rehearsals, issue reports and CI logs.
 
 The preview uses a separate storage namespace. A local upload can appear in the exported JSON and in the published files if an operator later accepts it. The studio, both price tiers and all published product data are public. The no-index directive discourages indexing and provides no access control. If a merchant requires private pricing, authenticated buyers, live stock or an actual recipient, scope and approve those changes before taking real orders.

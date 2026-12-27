@@ -1,6 +1,8 @@
 # نَوْلة · Nawla
 
-A working Arabic-first textile showroom for a Damascus wholesale pitch. The name, textile photography, prices in Syrian pounds, sizes and pack rules are sample material. Buyers can build and copy an inquiry. There is no live WhatsApp recipient, payment provider, message automation, inventory reservation or customer account.
+[![Storefront CI/CD](https://github.com/NasoohOlabi/loom-showroom/actions/workflows/storefront.yml/badge.svg?branch=main)](https://github.com/NasoohOlabi/loom-showroom/actions/workflows/storefront.yml)
+
+A working Arabic-first textile showroom for a Damascus wholesale pitch. The name, textile photography, prices in Syrian pounds, sizes and pack rules are sample material. **Place order** on the public store submits a real order to the separate order service. Use the studio or **Preview WhatsApp message** to rehearse without contacting a seller. There is no payment step or live WhatsApp recipient.
 
 [المتجر](https://nawla.up.railway.app/) · [English shop](https://nawla.up.railway.app/en/) · [Pitch studio](https://nawla.up.railway.app/studio/) · [Printable catalog](https://nawla.up.railway.app/Nawla-prices.pdf)
 
@@ -40,7 +42,7 @@ Open [the local shop](http://127.0.0.1:4173/) or [the local studio](http://127.0
 1. In the studio, review the comparison, then export the JSON. An export includes the current identity, active categories, opening view, selected print, unit-price overrides and any new fabric photos. Local orders, favourites, captions, delivery notes and costs are excluded.
 2. Keep the file outside the public directory. Treat unpublished photos as private. Preview and validate with the commands below. The preview build replaces generated files on your machine only.
 3. Review the rates and imagery with the owner. For an approved release, incorporate the reviewed file as `store.json`, regenerate the handout if wanted and run verification. The principal brand and catalog source are in [store.json](store.json) and [src/catalog.ts](src/catalog.ts).
-4. Deploy the approved build to the dedicated Railway Website using [the release notes](docs/operations.md). Verify the live routes and generate matching campaign artwork. Keep the preceding release available for rollback.
+4. Merge the reviewed change to `main`. [GitHub Actions](.github/workflows/storefront.yml) builds, tests and publishes the storefront to Railway, then compares the public files and security headers with the tested build. See [release and recovery](docs/operations.md#github-actions) for controls and troubleshooting.
 
 ```sh
 bun run build --kit ./nawla-changes.json
