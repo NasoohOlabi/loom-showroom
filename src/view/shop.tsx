@@ -253,6 +253,12 @@ export function Footer({ c }: View) {
             <a href={href(c, "prints")}>{t("دليل النقشات", "Print room")}</a>
             <a href={href(c, "order")}>{t("طلب سريع", "Quick order")}</a>
             <a href={href(c, "guide")}>{t("دليل الشراء", "Buying guide")}</a>
+            {!c.meeting && (
+              <button class="chat-entry js" data-action="chat" aria-haspopup="dialog" aria-controls="chat">
+                <Icon name="chat" size={20} />
+                {t("تحدث معنا", "Chat with us")}
+              </button>
+            )}
           </nav>
           <a href={href(c, pageLink, c.language === "ar" ? "en" : "ar")} data-language>
             {t("English", "العربية")}

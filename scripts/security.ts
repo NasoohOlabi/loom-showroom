@@ -6,6 +6,7 @@ export const securityHeaders = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Content-Security-Policy": [
     "default-src 'self'",
+    "connect-src 'self' https://nawla-chat-production.up.railway.app",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "script-src 'self'",
