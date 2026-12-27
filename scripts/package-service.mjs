@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { mkdir, readFile, readdir, writeFile, lstat } from "node:fs/promises"
-import { dirname, join } from "node:path"
+import { join } from "node:path"
 
 // Never upload a checkout, SQLite volume, local sessions or dependency cache.
 // Only the public catalog from the tested build and these runtime files ship.
@@ -41,14 +41,16 @@ for (const name of await readdir(dir, { recursive: true })) {
 }
 async function stage(name, data) {
   const target = join(dir, name)
-  if (dirname(target) === dir && !expected.has(name)) throw Error("Invalid service file")
+  if (!expected.has(name)) throw Error("Invalid service file")
   hash.update(name).update("\0").update(data).update("\0")
   await writeFile(target, data)
 }
 for (const file of source) {
   const path = join("service", file)
   if (!(await lstat(path)).isFile()) throw Error("Invalid service input: " + file)
-  await stage(file, await readFile(path))
+  // These are all UTF-8 text files. Match Git's LF checkout on the Linux runner
+  // even when a Windows developer has an older CRLF working copy.
+  await stage(file, (await readFile(path, "utf8")).replaceAll("\r\n", "\n"))
 }
 const { store } = JSON.parse(await readFile(".cache/manifest.json", "utf8"))
 if (!store?.prints?.length || !store?.products?.length) throw Error("Build the storefront first")

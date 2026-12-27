@@ -33,9 +33,12 @@ bun run e2e
 
 For the optional handout, run [pip-audit](https://pypi.org/project/pip-audit/) against the resolved packages in the print environment. Rebuild the kit after changes to the price list or images. The PDF verifier checks the expected destination of each item and QR link, and rejects unexpected document actions or attachments.
 
-Run [Gitleaks](https://github.com/gitleaks/gitleaks) on the branch intended for publication and the actual deployment files. Review any findings locally. Avoid posting scanner output that contains credentials.
+CI checks the WhatsApp worker lockfile with [cargo-audit](https://github.com/RustSec/rustsec/tree/main/cargo-audit). Security advisories and unsound dependencies stop the release. Maintenance notices remain visible in the log. One indirect build dependency, `proc-macro-error2`, has an [unmaintained notice](https://rustsec.org/advisories/RUSTSEC-2026-0173.html). Check whether the next worker update removes it.
+
+CI runs [Gitleaks](https://github.com/gitleaks/gitleaks) on tracked files and both deployment directories. The scanner tests that its exception for two adjacent Cargo package names still detects a test value in the same file. Before publishing, also review the branch history locally. Avoid posting scanner output that contains credentials.
 
 ```sh
+cargo audit --file service/worker/Cargo.lock --no-yanked --deny unsound
 gitleaks git --log-opts=main --redact=100 .
 gitleaks dir --redact=100 dist
 gitleaks dir --config .gitleaks.toml --redact=100 artifacts/service
