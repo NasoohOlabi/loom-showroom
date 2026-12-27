@@ -89,6 +89,8 @@ async function check(file: string) {
   for (const issue of securityProblems(headers)) problems.push(path + " " + issue)
   if (status !== (missing ? 404 : 200)) problems.push(path + " returned " + status)
   if (!local.equals(data)) problems.push(path + " differs from the verified build")
+  if (file === "release.json" && (!contentType.includes("application/json") || cache?.includes("immutable")))
+    problems.push(path + " must be a revalidatable JSON marker")
   if (file.endsWith(".html")) {
     if (!contentType.includes("text/html")) problems.push(path + " incorrect HTML type")
     if (!missing && !encoding) problems.push(path + " uncompressed HTML")

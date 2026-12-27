@@ -131,7 +131,7 @@ jobs:
           path: dist
       - name: Verify release files and install the pinned Railway CLI
         run: |
-          for file in index.html en/index.html admin/index.html studio/index.html _headers; do
+          for file in index.html en/index.html admin/index.html studio/index.html release.json _headers; do
             test -s "dist/$file"
           done
           archive=railway-v5.91.2-x86_64-unknown-linux-gnu.tar.gz

@@ -19,6 +19,8 @@ for (const lang of ["ar", "en"] as const) {
 const urls = new Set<string>()
 const files = new Set<string>()
 const bad: string[] = []
+const release: unknown = await Bun.file(base + "/release.json").json()
+if (typeof release !== "string" || !/^[a-f0-9]{12}$/.test(release)) throw Error("Invalid release marker")
 for (const file of await readdir(base, { recursive: true })) {
   const full = join(base, file)
   const metadata = await stat(full)
@@ -53,6 +55,8 @@ for (const path of paths) {
     continue
   }
   if (!studio && !html.includes('id="shop"')) bad.push("No server-rendered shop " + path)
+  if (!studio && !html.includes(`<meta name="shop-release" content="${release}"`))
+    bad.push("Incorrect release marker " + path)
   if (!studio && (!html.includes('form="checkout"') || !html.includes('id="chat"')))
     bad.push("Missing checkout or shopping assistant " + path)
   if (

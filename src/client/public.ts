@@ -14,7 +14,11 @@ if (release) {
       const response = await fetch("/release.json", { cache: "no-store", signal: AbortSignal.timeout(8000) })
       if (!response.ok) return
       const next: unknown = await response.json()
-      if (typeof next !== "string" || next === release || busy()) return
+      if (typeof next !== "string" || !/^[0-9a-f]{12}$/.test(next) || busy()) return
+      if (next === release) {
+        sessionStorage.removeItem("shop-update")
+        return
+      }
       // Avoid repeated reloads if an edge still serves the previous HTML.
       if (sessionStorage.getItem("shop-update") === next) return
       sessionStorage.setItem("shop-update", next)
