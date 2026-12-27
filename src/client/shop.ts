@@ -413,13 +413,26 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
         },
       )
       if (response.status !== 201) throw Error()
-      const { id, code } = await response.json()
+      const { id, code, whatsapp } = await response.json()
       const receipt = $("[data-receipt]")
       receipt.textContent =
         t("استلمنا طلبك رقم ", "Order received #") +
         id +
         t(" · احتفظ برمز التتبع للمحادثة ", " · Save this code to track in chat ") +
         code
+      if (/^[1-9]\d{6,14}$/.test(whatsapp)) {
+        const link = document.createElement("a")
+        link.className = "primary"
+        link.textContent = t("تابع طلبك عبر واتساب", "Track on WhatsApp")
+        link.target = "_blank"
+        link.rel = "noopener noreferrer"
+        link.href =
+          "https://wa.me/" +
+          whatsapp +
+          "?text=" +
+          encodeURIComponent(t("ما حالة طلبي رقم " + id + "؟", "What is the status of order #" + id + "?"))
+        receipt.append(link)
+      }
       receipt.hidden = false
       if (JSON.stringify(items) === JSON.stringify(pack(lines))) {
         lines = []

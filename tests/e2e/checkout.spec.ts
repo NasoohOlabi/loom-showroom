@@ -14,7 +14,7 @@ test("direct checkout keeps a failed order and clears only a confirmed one", asy
       if (submitted.length === 1) return route.fulfill({ status: 503, json: {} })
       return route.fulfill({
         status: 201,
-        json: { id: 27, code: "NW-sample-receipt" },
+        json: { id: 27, code: "NW-sample-receipt", whatsapp: "963912345670" },
       })
     }
     unexpected.push(req.method() + " " + url.origin + url.pathname)
@@ -38,6 +38,10 @@ test("direct checkout keeps a failed order and clears only a confirmed one", asy
   await submit.click()
   await expect(bag.locator("[data-receipt]")).toContainText("Order received #27")
   await expect(bag.locator("[data-receipt]")).toContainText("NW-sample-receipt")
+  await expect(bag.getByRole("link", { name: "Track on WhatsApp" })).toHaveAttribute(
+    "href",
+    "https://wa.me/963912345670?text=" + encodeURIComponent("What is the status of order #27?"),
+  )
   await expect(bag.locator(".order-row")).toHaveCount(0)
   const expected = {
     name: "Example buyer",
