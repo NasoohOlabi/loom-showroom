@@ -57,6 +57,7 @@ for (const id of new Set(["bolts", ...store.products.map(photoId)])) {
   await save(dest + "/share/" + id + ".jpg", await socialImage(id, extra[id]))
 }
 
+const release = "__SHOP_RELEASE__"
 function documentPage(route: string, language: Locale, page: Page) {
   const c: Context = { store, language, images, page, meeting: false, priceList }
   const ar = language === "ar"
@@ -79,6 +80,7 @@ function documentPage(route: string, language: Locale, page: Page) {
     renderToString(
       <html lang={language} dir={ar ? "rtl" : "ltr"}>
         <head>
+          <meta name="shop-release" content={release} />
           <meta charSet="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
           <title>{title}</title>
@@ -144,12 +146,16 @@ function documentPage(route: string, language: Locale, page: Page) {
   )
 }
 
+const pages = new Map<string, string>()
 for (const [route, page] of map) {
   for (const language of languages) {
-    await save(dest + pathFor(language, route) + "index.html", documentPage(route, language, page))
+    pages.set(dest + pathFor(language, route) + "index.html", documentPage(route, language, page))
   }
 }
-await save(dest + "/404.html", documentPage("", "ar", { kind: "missing" }))
+pages.set(dest + "/404.html", documentPage("", "ar", { kind: "missing" }))
+const version = hash([...pages.values()].join(""))
+await save(dest + "/release.json", JSON.stringify(version))
+for (const [file, html] of pages) await save(file, html.replace(release, version))
 const adminUrl = "https://nawla-chat-production.up.railway.app/admin"
 await save(
   dest + "/admin/index.html",
@@ -160,6 +166,7 @@ await save(dest + "/robots.txt", "User-agent: *\nAllow: /\n")
 await save(
   dest + "/_headers",
   `/*
+  Cache-Control: no-cache, must-revalidate, s-maxage=0
 ${Object.entries(securityHeaders)
   .map(([name, value]) => `  ${name}: ${value}`)
   .join("\n")}

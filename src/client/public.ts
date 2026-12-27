@@ -2,6 +2,34 @@ import { makeStore, isRecord, readEdition } from "../edition"
 import { get } from "./helpers"
 import { openShop } from "./shop"
 
+const release = document.querySelector<HTMLMetaElement>('meta[name="shop-release"]')?.content
+if (release) {
+  let checking = false
+  const busy = () =>
+    document.hidden || document.querySelector("dialog[open], input:focus, textarea:focus, select:focus")
+  async function checkRelease() {
+    if (checking || busy()) return
+    checking = true
+    try {
+      const response = await fetch("/release.json", { cache: "no-store", signal: AbortSignal.timeout(8000) })
+      if (!response.ok) return
+      const next: unknown = await response.json()
+      if (typeof next !== "string" || next === release || busy()) return
+      // Avoid repeated reloads if an edge still serves the previous HTML.
+      if (sessionStorage.getItem("shop-update") === next) return
+      sessionStorage.setItem("shop-update", next)
+      location.reload()
+    } catch {
+      // Offline tabs can continue shopping and retry on the next check.
+    } finally {
+      checking = false
+    }
+  }
+  window.addEventListener("pageshow", checkRelease)
+  document.addEventListener("visibilitychange", checkRelease)
+  window.setInterval(checkRelease, 30000)
+}
+
 const settings = readEdition(JSON.parse(get(document, "#edition").textContent || "{}"))
 const thumbs: unknown = JSON.parse(get(document, "#thumbnails").textContent || "{}")
 const photos: Record<string, string> = {}

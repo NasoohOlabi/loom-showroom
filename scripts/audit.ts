@@ -31,7 +31,7 @@ for (const file of await readdir(base, { recursive: true })) {
     bad.push("Asset without fingerprint " + path)
   if (
     ![".avif", ".webp", ".jpg", ".woff2", ".svg", ".css", ".js", ".html", ".txt"].includes(extname(file)) &&
-    !["/_headers", "/.loom-output", "/Nawla-prices.pdf"].includes(path)
+    !["/_headers", "/.loom-output", "/Nawla-prices.pdf", "/release.json"].includes(path)
   )
     bad.push("Unexpected deployment file " + path)
 }
