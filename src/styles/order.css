@@ -556,6 +556,12 @@ dialog.drawer {
   dialog.drawer {
     padding-inline: 18px;
   }
+  .bag-foot {
+    position: static;
+  }
+  .bag-foot .primary {
+    width: 100%;
+  }
   .dialog-title {
     min-height: 70px;
   }
