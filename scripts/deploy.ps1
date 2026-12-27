@@ -61,7 +61,21 @@ if (-not $Deploy) {
     Write-Output 'Dry run complete. No upload made.'
     return
 }
-& npx --yes $Cli up ./dist --website --path-as-root --no-gitignore @Target --ci --message $Message
-if ($LASTEXITCODE -ne 0) { throw 'Railway upload or build failed' }
+# A Website can activate without sending the CLI a final build-log event.
+$Upload = Invoke-NawlaRailwayJson -Arguments (@(
+    'up', './dist', '--website', '--path-as-root', '--no-gitignore', '--detach', '--json', '--message', $Message
+) + $Target)
+if ([string]::IsNullOrWhiteSpace($Upload.deploymentId)) { throw 'Railway did not return a deployment ID.' }
+$Deadline = [datetime]::UtcNow.AddMinutes(3)
+while ($true) {
+    $Recent = Invoke-NawlaRailwayJson -Arguments (@('deployment', 'list', '--json', '--limit', '5') + $Target)
+    $Release = $Recent | Where-Object { $_.id -eq $Upload.deploymentId }
+    if ($Release.status -eq 'SUCCESS') { break }
+    if ($Release.status -in @('FAILED', 'CRASHED', 'REMOVED', 'SKIPPED', 'CANCELED', 'CANCELLED')) {
+        throw "Website deployment ended in $($Release.status)"
+    }
+    if ([datetime]::UtcNow -ge $Deadline) { throw 'Website deployment did not reach SUCCESS within three minutes.' }
+    Start-Sleep -Seconds 5
+}
 & bun run audit:live --wait-for-release
 if ($LASTEXITCODE -ne 0) { throw 'The upload finished, but the public release could not be verified' }

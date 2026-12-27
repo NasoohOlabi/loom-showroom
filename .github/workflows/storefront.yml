@@ -162,8 +162,26 @@ jobs:
             jq -e --arg origin "$SITE_ORIGIN" '
               [.domains[] | select(.type == "service" and .syncStatus == "ACTIVE" and
                 ("https://" + .domain) == $origin)] | length == 1' > /dev/null
-          "$RUNNER_TEMP/railway" up ./dist --website --path-as-root --no-gitignore --ci \
-            "${target[@]}" --message "GitHub $GITHUB_SHA (run $GITHUB_RUN_ID)"
+          # A static Website can finish without producing a final build-log event.
+          deployment=$("$RUNNER_TEMP/railway" up ./dist --website --path-as-root --no-gitignore \
+            --detach --json "${target[@]}" --message "GitHub $GITHUB_SHA (run $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT)" |
+            jq -er '.deploymentId | select(type == "string" and length > 0)')
+          deadline=$((SECONDS + 180))
+          while true; do
+            state=$("$RUNNER_TEMP/railway" deployment list --json --limit 5 "${target[@]}" |
+              jq -r --arg id "$deployment" '[.[] | select(.id == $id)][0].status // "PENDING"')
+            case "$state" in
+              SUCCESS) break ;;
+              FAILED|CRASHED|REMOVED|SKIPPED|CANCELED|CANCELLED)
+                echo "::error::Website deployment ended in $state"
+                exit 1 ;;
+            esac
+            if (( SECONDS >= deadline )); then
+              echo "::error::Website deployment did not reach SUCCESS within three minutes."
+              exit 1
+            fi
+            sleep 5
+          done
       - name: Load only the public verification scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
