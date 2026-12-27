@@ -1,0 +1,312 @@
+﻿<!doctype html>
+<html lang="ar" dir="rtl">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>نَوْلة · إدارة الطلبات</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f7fa;
+      color: #192d50;
+      font:
+        16px/1.7 Tahoma,
+        Arial,
+        sans-serif;
+    }
+    header {
+      background: #163978;
+      color: white;
+      padding: 18px 6%;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    strong {
+      font:
+        bold 32px Georgia,
+        serif;
+    }
+    main {
+      max-width: 1180px;
+      margin: 36px auto;
+      padding: 0 5%;
+    }
+    form,
+    article,
+    .metrics div {
+      background: white;
+      border: 1px solid #dfe5ef;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    form {
+      max-width: 400px;
+      margin: 10vh auto;
+    }
+    input,
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      padding: 9px 14px;
+      border: 1px solid #ccd5e2;
+      border-radius: 9px;
+      background: white;
+      max-width: 100%;
+    }
+    button {
+      background: #194790;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    header button {
+      margin-inline-start: auto;
+    }
+    form input,
+    form button {
+      width: 100%;
+      margin-top: 12px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .metrics b {
+      display: block;
+      font-size: 26px;
+      color: #17468b;
+    }
+    nav,
+    article,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    nav {
+      margin: 24px 0;
+    }
+    nav input {
+      flex: 1;
+      min-width: 170px;
+    }
+    article {
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    article > div {
+      flex: 1;
+      min-width: 170px;
+    }
+    details {
+      width: 100%;
+      border-top: 1px solid #edf0f5;
+      padding-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+      color: #194790;
+    }
+    small {
+      display: block;
+      color: #546782;
+    }
+    .row {
+      justify-content: space-between;
+      padding: 8px;
+      background: #f6f8fc;
+      margin-top: 6px;
+    }
+    [data-state="delivered"] {
+      background: #e2f5ee;
+      color: #165c49;
+    }
+    [data-state="cancelled"] {
+      color: #a5363c;
+      background: #fff0ee;
+    }
+    [hidden] {
+      display: none;
+    }
+    #error {
+      color: #a5363c;
+      text-align: center;
+    }
+  </style>
+  <header><strong>✾ نَوْلة</strong> إدارة الطلبات <button id="logout" hidden>تسجيل الخروج</button></header>
+  <main>
+    <p role="alert" id="error"></p>
+    <form>
+      <h2>دخول الإدارة</h2>
+      <label>كلمة المرور<input type="password" required autocomplete="current-password" /></label
+      ><button>دخول</button>
+    </form>
+    <section hidden>
+      <details id="wa">
+        <summary>ربط واتساب المتجر</summary>
+        <p id="wa-status"></p>
+        <img hidden width="280" alt="رمز ربط واتساب" />
+      </details>
+      <h1>الطلبات</h1>
+      <div class="metrics"></div>
+      <nav>
+        <input type="search" placeholder="رقم الطلب، الاسم، الهاتف، المنتج" aria-label="بحث" /><select
+          aria-label="الحالة"
+        >
+          <option value="">كل الحالات</option></select
+        ><button>تحديث</button>
+      </nav>
+      <div id="list"></div>
+    </section>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      form = $("form"),
+      filter = $("nav select"),
+      search = $("nav input"),
+      list = $("#list")
+    const labels = {
+      received: "جديد",
+      preparing: "قيد التجهيز",
+      shipped: "تم الشحن",
+      delivered: "تم التسليم",
+      cancelled: "ملغي",
+    }
+    let password = "",
+      orders = []
+    function add(parent, tag, value = "") {
+      const el = document.createElement(tag)
+      el.textContent = value
+      parent.append(el)
+      return el
+    }
+    function options(select) {
+      for (const [key, label] of Object.entries(labels)) select.add(new Option(label, key))
+    }
+    options(filter)
+    const money = (n) => n.toLocaleString("en-US") + " ل.س"
+    function render() {
+      const metrics = $(".metrics")
+      metrics.replaceChildren()
+      for (const [state, label] of Object.entries(labels))
+        add(add(metrics, "div", label), "b", orders.filter((o) => o.state === state).length)
+      list.replaceChildren()
+      for (const { id, created, state, details: d } of orders) {
+        if (filter.value && state !== filter.value) continue
+        if (
+          ![id, d.name, d.phone, d.city, ...d.lines.map((l) => l.code)]
+            .join(" ")
+            .toLowerCase()
+            .includes(search.value.trim().toLowerCase())
+        )
+          continue
+        const card = add(list, "article")
+        const title = add(card, "div", "#" + id + " · " + d.name)
+        add(title, "small", new Date(created).toLocaleString("ar-SY"))
+        const contact = add(card, "div")
+        add(contact, "bdi", d.phone).dir = "ltr"
+        add(contact, "small", d.city)
+        add(card, "b", money(d.total))
+        const select = add(card, "select")
+        options(select)
+        select.value = select.dataset.state = state
+        select.setAttribute("aria-label", "حالة الطلب " + id)
+        select.onchange = async () => {
+          select.disabled = true
+          try {
+            await request({ id, state: select.value, previous: state })
+            await load()
+          } catch {
+            select.value = state
+          } finally {
+            select.disabled = false
+          }
+        }
+        const details = add(card, "details")
+        add(details, "summary", "تفاصيل الطلب (" + d.lines.length + ")")
+        for (const l of d.lines) {
+          const row = add(details, "div")
+          row.className = "row"
+          add(row, "bdi", l.code + " · " + l.size)
+          add(
+            row,
+            "span",
+            (l.mode === "wholesale" ? "جملة" : "مفرق") + " × " + l.count + " · " + l.units + " وحدة",
+          )
+          add(row, "b", money(l.subtotal))
+        }
+        if (d.note) add(details, "p", d.note)
+      }
+      if (!list.children.length) add(list, "p", orders.length ? "لا توجد نتائج مطابقة" : "لم تصل طلبات بعد")
+    }
+    async function request(change) {
+      $("#error").textContent = ""
+      try {
+        const response = await fetch("/api/admin/orders", {
+          method: change ? "POST" : "GET",
+          headers: { Authorization: "Bearer " + password, "Content-Type": "application/json" },
+          body: JSON.stringify(change),
+        })
+        if (!response.ok) throw Error(String(response.status))
+        return await response.json()
+      } catch (e) {
+        $("#error").textContent =
+          {
+            401: "كلمة المرور غير صحيحة",
+            409: "تغيّرت الحالة. حدّث الطلبات.",
+            503: "يجب ضبط كلمة مرور الإدارة على الخادم.",
+          }[e.message] || "تعذّر الاتصال بالخادم"
+        throw e
+      }
+    }
+    async function load() {
+      orders = await request()
+      form.hidden = true
+      $("section").hidden = $("#logout").hidden = false
+      render()
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault()
+      password = $("form input").value
+      form.reset()
+      load().catch(() => {
+        password = ""
+      })
+    }
+    $("#logout").onclick = () => location.reload()
+    $("nav button").onclick = () => load().catch(() => {})
+    search.oninput = filter.onchange = render
+    async function pairing() {
+      if (!$("#wa").open || !password) return
+      try {
+        const response = await fetch("/api/admin/whatsapp", {
+          headers: { Authorization: "Bearer " + password },
+        })
+        if (!response.ok) throw Error()
+        const { number, qr } = await response.json()
+        $("#wa-status").textContent = number
+          ? "متصل +" + number
+          : qr
+            ? "امسح الرمز من الأجهزة المرتبطة في واتساب المتجر"
+            : "بانتظار الاتصال"
+        const img = $("#wa img")
+        img.hidden = !qr
+        if (qr) img.src = "data:image/svg+xml;base64," + qr
+        else img.removeAttribute("src")
+      } catch {
+        $("#wa-status").textContent = "تعذّر الاتصال"
+      }
+    }
+    $("#wa").ontoggle = pairing
+    setInterval(pairing, 5000)
+  </script>
+</html>

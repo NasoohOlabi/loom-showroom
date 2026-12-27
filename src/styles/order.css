@@ -436,6 +436,10 @@ dialog.drawer {
   min-height: 48px;
   border-radius: 12px;
 }
+#notice.success {
+  background: #126244;
+  font-weight: 600;
+}
 #notice button {
   color: #ffe19d;
   text-decoration: underline;

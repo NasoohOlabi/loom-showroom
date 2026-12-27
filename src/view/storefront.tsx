@@ -87,8 +87,13 @@ function Bag({ c }: View) {
           <a class="primary" href={href(c, "catalog")}>
             {t("تصفّح التشكيلة", "Explore the collection")}
           </a>
+          <a data-track-whatsapp hidden class="quiet" target="_blank" rel="noopener noreferrer">
+            {t("تابع طلبك عبر واتساب", "Track on WhatsApp")}
+          </a>
+          <button type="button" class="quiet" data-copy-tracking hidden>
+            {t("نسخ رمز تتبّع آخر طلب", "Copy last order tracking code")}
+          </button>
         </div>
-        <p role="status" data-receipt hidden style="overflow-wrap:anywhere" />
         <div data-filled>
           <div data-bag-rows />
           <form class="notes" data-contact id={c.meeting ? undefined : "checkout"}>
