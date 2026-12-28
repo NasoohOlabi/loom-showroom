@@ -18,7 +18,6 @@ type Message = {
   text: string
   role: "customer" | "assistant" | "store" | "staff"
   rating: number
-  corrects?: number | null
 }
 
 const endpoint =
@@ -37,17 +36,13 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
   const history: string[] = []
   const seen = new Set<number>()
   const format = new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" })
+  const formatHour = new Intl.DateTimeFormat(lang, { timeStyle: "short" })
+  let lastHour: Date | undefined
   let cursor = 0,
     syncing = false,
     sending = false,
     human = false,
     shortcut: number | undefined
-  const labels = {
-    staff: t("الفريق", "Staff"),
-    assistant: t("المساعد", "Assistant"),
-    store: t("المتجر", "Store"),
-    customer: t("أنت", "You"),
-  }
   function notice(text = "") {
     status.hidden = !text
     status.textContent = text
@@ -73,19 +68,46 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
     const row = p.parentElement!
     row.dataset.message = String(msg.id)
     row.className = msg.role
-    p.textContent = msg.text
-    const footer = document.createElement("div")
-    footer.className = "chat-meta"
+
+    const hour = new Date(msg.time)
+    hour.setMinutes(0, 0, 0)
+    if (hour.getTime() !== lastHour?.getTime()) {
+      const divider = document.createElement("span")
+      divider.className = "chat-hour"
+      const start = document.createElement("time")
+      start.dateTime = hour.toISOString()
+      start.textContent =
+        hour.toDateString() === lastHour?.toDateString() ? formatHour.format(hour) : format.format(hour)
+      divider.append(start)
+      row.before(divider)
+      lastHour = hour
+    }
+
     const at = document.createElement("time")
+    at.className = "chat-time"
+    at.id = `chat-time-${msg.id}`
     at.dateTime = new Date(msg.time).toISOString()
-    at.textContent =
-      (msg.corrects ? t("تصحيح الفريق", "Staff correction") : labels[msg.role]) +
-      " · " +
-      format.format(msg.time)
-    footer.append(at)
-    row.append(footer)
+    at.textContent = format.format(msg.time)
+    at.hidden = true
+    row.append(at)
+
+    const message = document.createElement("button")
+    message.type = "button"
+    message.className = "chat-message"
+    message.textContent = p.textContent
+    message.setAttribute("aria-controls", at.id)
+    message.setAttribute("aria-expanded", "false")
+    message.onclick = () => {
+      at.hidden = !at.hidden
+      message.setAttribute("aria-expanded", String(!at.hidden))
+      if (!at.hidden) at.scrollIntoView({ block: "nearest" })
+    }
+    p.replaceChildren(message)
     if (msg.role === "customer") return
 
+    const footer = document.createElement("div")
+    footer.className = "chat-reactions"
+    row.append(footer)
     let busy = false
     for (const rating of [1, -1]) {
       const button = document.createElement("button")
@@ -195,7 +217,11 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
           history: history.slice(-6),
         })
         known = true
-        if (data.messages?.[0]) stamp(sent, data.messages[0])
+        const sentMessage = data.messages?.[0] as Message | undefined
+        if (sentMessage) {
+          sent.textContent = sentMessage.text
+          stamp(sent, sentMessage)
+        }
         takeover(Boolean(data.human))
         if (human) {
           reply.parentElement?.remove()
@@ -210,10 +236,11 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
         }
         const answer = data.reply || states[data.state] || choices[quick ?? 2]?.dataset.prompt
         if (typeof answer !== "string") throw Error()
-        reply.textContent = answer
-        if (data.messages?.[1]) stamp(reply, data.messages[1])
+        const replyMessage = data.messages?.[1] as Message | undefined
+        reply.textContent = replyMessage?.text ?? answer
         if (!privateCode) history.push(message, answer.slice(0, 600))
         if (data.action === "add") offer(data, reply, bubble)
+        if (replyMessage) stamp(reply, replyMessage)
       } catch (error) {
         reply.textContent =
           error instanceof Error && error.message === "429"
