@@ -83,6 +83,9 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
       " · " +
       format.format(msg.time)
     footer.append(at)
+    row.append(footer)
+    if (msg.role === "customer") return
+
     let busy = false
     for (const rating of [1, -1]) {
       const button = document.createElement("button")
@@ -108,7 +111,6 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
       }
       footer.append(button)
     }
-    row.append(footer)
   }
   function bubble(text: string, customer = false) {
     welcome.hidden = true

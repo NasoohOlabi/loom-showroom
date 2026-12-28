@@ -2,6 +2,37 @@
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/chat/history", (route) => route.fulfill({ json: { human: false, messages: [] } }))
 })
+
+test("customers can react to replies but not to their own messages", async ({ page }) => {
+  const time = Date.now()
+  const question = { id: 1, time, role: "customer", text: "Do you have blue jasmine?", rating: 0 }
+  const answer = { id: 2, time, role: "assistant", text: "Yes, we do.", rating: 0 }
+  const messages = [question, answer]
+  await page.route("**/api/chat", (route) => route.fulfill({ json: { reply: answer.text, messages } }))
+  await page.route("**/api/chat/history", (route) => route.fulfill({ json: { human: false, messages } }))
+
+  await page.goto("/en/")
+  const launcher = page.getByRole("button", { name: "Chat with us" })
+  await launcher.click()
+  const chat = page.locator("#chat")
+  const input = chat.getByRole("textbox")
+  await input.fill(question.text)
+  await input.press("Enter")
+
+  const sent = chat.locator('[data-message="1"]')
+  const reply = chat.locator('[data-message="2"]')
+  await expect(sent.locator("time")).toContainText("You")
+  await expect(sent.getByRole("button")).toHaveCount(0)
+  await expect(reply.getByRole("button", { name: "Like", exact: true })).toBeVisible()
+  await expect(reply.getByRole("button", { name: "Dislike", exact: true })).toBeVisible()
+
+  await page.reload()
+  await launcher.click()
+  await expect(sent).toContainText(question.text)
+  await expect(sent.getByRole("button")).toHaveCount(0)
+  await expect(reply.getByRole("button")).toHaveCount(2)
+})
+
 test("chat confirms a real cart line", async ({ page }) => {
   await page.route("**/api/chat", (route) =>
     route.fulfill({
