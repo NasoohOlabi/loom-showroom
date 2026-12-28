@@ -24,6 +24,13 @@ assert.equal(health?.status,200)
 assert.equal(health.headers.get("x-nawla-release"),readFileSync("release.txt","utf8").trim())
 assert.equal((await fetch(base+"/admin")).status,200)
 assert.equal((await fetch(base+"/admin.js")).status,200)
+for(const asset of ["dashboard.js","wa.js","admin.css","admin-media.css"]){
+  assert.equal((await fetch(base+"/"+asset)).status,200)
+}
+assert.equal((await fetch(base+"/api/admin/demo")).status,401)
+const demo=await fetch(base+"/api/admin/demo",{headers:{Authorization:"Bearer local-fixture"}})
+assert.equal(demo.status,200)
+assert.equal((await demo.json()).orders.length,96)
 assert.equal((await fetch(base+"/api/admin/orders")).status,401)
 const {store}=JSON.parse(readFileSync(".cache/manifest.json","utf8"))
 const item=store.products[0]

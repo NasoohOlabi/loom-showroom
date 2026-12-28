@@ -1,5 +1,8 @@
+import { whatsapp } from "./wa.js"
+import { dashboard } from "./dashboard.js"
+
 const $ = (s) => document.querySelector(s),
-  form = $("form"),
+  form = $("#login"),
   filter = $("nav select"),
   search = $("nav input"),
   list = $("#list")
@@ -78,7 +81,8 @@ function render() {
   if (!list.children.length) add(list, "p", orders.length ? "لا توجد نتائج مطابقة" : "لم تصل طلبات بعد")
 }
 async function request(change, target = "orders") {
-  $("#error").textContent = ""
+  const error = $(target === "whatsapp" ? "#wa-error" : "#error")
+  error.textContent = ""
   try {
     const response = await fetch("/api/admin/" + target, {
       method: change ? "POST" : "GET",
@@ -88,11 +92,13 @@ async function request(change, target = "orders") {
     if (!response.ok) throw Error(String(response.status))
     return await response.json()
   } catch (e) {
-    $("#error").textContent =
+    error.textContent =
       {
         401: "كلمة المرور غير صحيحة",
         429: "محاولات كثيرة. حاول بعد دقيقة.",
-        409: "تغيّرت الحالة. حدّث الطلبات.",
+        409: "تغيّرت البيانات. حدّث الصفحة من زر التحديث ثم أعد المحاولة.",
+        502: "تعذّر تأكيد الإرسال. تحقّق من واتساب على الهاتف قبل إعادة المحاولة.",
+        422: "تحقق من الكمية المتاحة ورمز المنتج والحقول المطلوبة.",
         503: "يجب ضبط كلمة مرور الإدارة على الخادم.",
       }[e.message] || "تعذّر الاتصال بالخادم"
     throw e
@@ -100,45 +106,37 @@ async function request(change, target = "orders") {
 }
 async function load() {
   orders = await request()
-  form.hidden = true
-  $("section").hidden = $("#logout").hidden = false
   render()
 }
-form.onsubmit = (e) => {
+form.onsubmit = async (e) => {
   e.preventDefault()
-  password = $("form input").value
+  password = $("#login input").value
   form.reset()
-  load().catch(() => {
+  $("#login button").disabled = true
+  try {
+    const data = await request(undefined, "demo")
+    dashboard(data, {
+      $,
+      add,
+      request,
+      labels,
+      money,
+      time,
+      load,
+      refresh,
+      whatsapp: whatsapp($, add, request, time),
+    })
+    form.hidden = true
+    $("section").hidden = $("#logout").hidden = false
+  } catch {
     password = ""
-  })
+  } finally {
+    $("#login button").disabled = false
+  }
 }
 $("#logout").onclick = () => location.reload()
 $("nav button").onclick = () => load().catch(() => {})
 search.oninput = filter.onchange = render
-async function pairing() {
-  if (!$("#wa").open || !password) return
-  try {
-    const response = await fetch("/api/admin/whatsapp", {
-      headers: { Authorization: "Bearer " + password },
-    })
-    if (!response.ok) throw Error()
-    const { number, qr } = await response.json()
-    $("#wa-status").textContent = number
-      ? "متصل +" + number
-      : qr
-        ? "امسح الرمز من الأجهزة المرتبطة في واتساب المتجر"
-        : "بانتظار الاتصال"
-    const img = $("#wa img")
-    img.hidden = !qr
-    if (qr) img.src = "data:image/svg+xml;base64," + qr
-    else img.removeAttribute("src")
-  } catch {
-    $("#wa-status").textContent = "تعذّر الاتصال"
-  }
-}
-$("#wa").ontoggle = pairing
-setInterval(pairing, 5000)
-
 const chats = $("#chats"),
   feed = $("#messages"),
   response = $("#response")
@@ -319,16 +317,6 @@ async function change(action) {
     void refresh()
   }
 }
-function tab(open) {
-  $("#orders").hidden = open
-  $("#inbox").hidden = !open
-  $("#inbox-tab").setAttribute("aria-pressed", String(open))
-  $("#orders-tab").setAttribute("aria-pressed", String(!open))
-  if (open) void refresh()
-  else load().catch(() => {})
-}
-$("#inbox-tab").onclick = () => tab(true)
-$("#orders-tab").onclick = () => tab(false)
 $("#conversation-filter").onchange = drawChats
 $("#cancel").onclick = () => {
   resetCorrection()
