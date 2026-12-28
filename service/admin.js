@@ -1,5 +1,5 @@
 import { whatsapp } from "./wa.js"
-import { dashboard } from "./dashboard.js"
+import { dashboard, icon } from "./dashboard.js"
 
 const $ = (s) => document.querySelector(s),
   form = $("#login"),
@@ -153,57 +153,112 @@ const time = (ms) => new Date(ms).toLocaleString("ar-SY", { dateStyle: "short", 
 function resetCorrection() {
   corrects = null
   $("#correction").hidden = true
-  $("#send").textContent = "إرسال الرد"
+  $("#send span").textContent = "إرسال الرد"
 }
 const drafts = new Map()
-function selectChat(id) {
-  if (saving) return
-  if (current !== id) {
-    if (current) drafts.set(current, { text: response.value, corrects })
-    current = id
-    visible = []
-    const draft = drafts.get(id)
-    response.value = draft?.text ?? ""
-    resetCorrection()
-    if (draft?.corrects) {
-      corrects = draft.corrects
-      $("#correction").hidden = false
-      $("#send").textContent = "إرسال التصحيح"
-    }
-    $("#room").hidden = true
-    $("#choose").hidden = false
-    drawChats()
+const narrowInbox = matchMedia("(max-width: 850px)")
+const shortTime = new Intl.DateTimeFormat("ar-SY", { timeStyle: "short" })
+const fullDay = new Intl.DateTimeFormat("ar-SY", { dateStyle: "long" })
+function today(ms) {
+  return new Date(ms).toDateString() === new Date().toDateString()
+}
+function messageCount(count) {
+  if (count === 1) return "رسالة واحدة"
+  if (count === 2) return "رسالتان"
+  return count + (count % 100 >= 3 && count % 100 <= 10 ? " رسائل" : " رسالة")
+}
+icon($("#room .chat-avatar"), "visitor")
+icon($("#sync"), "reload")
+icon($("#send"), "plane")
+icon($("#back-to-chats"), "arrow")
+icon($("#choose"), "inbox")
+function setChat(id) {
+  if (current === id) return
+  revision++
+  if (current) drafts.set(current, { text: response.value, corrects })
+  current = id
+  visible = []
+  feed.replaceChildren()
+  const draft = drafts.get(id)
+  response.value = draft?.text ?? ""
+  resetCorrection()
+  if (draft?.corrects) {
+    corrects = draft.corrects
+    $("#correction").hidden = false
+    $("#send span").textContent = "إرسال التصحيح"
   }
-  void view()
+  $("#room").hidden = true
+  $("#choose").hidden = false
 }
 function drawChats() {
   const filter = $("#conversation-filter").value
+  const matches = conversations.filter((chat) =>
+    filter === "negative" ? chat.dislikes : filter === "human" ? chat.human : true,
+  )
+  if (!matches.some((chat) => chat.id === current)) setChat(narrowInbox.matches ? 0 : (matches[0]?.id ?? 0))
   const focused = document.activeElement?.dataset.conversation
   chats.replaceChildren()
-  for (const chat of conversations) {
-    if ((filter === "negative" && !chat.dislikes) || (filter === "human" && !chat.human)) continue
-    const button = add(chats, "button", "محادثة " + chat.id + " · " + (chat.human ? "الفريق" : "المساعد"))
-    add(
+  for (const chat of matches) {
+    const button = add(chats, "button")
+    const avatar = add(button, "span")
+    avatar.className = "chat-avatar"
+    icon(avatar, "visitor")
+    add(button, "b", "محادثة " + chat.id)
+    const stamp = add(
+      button,
+      "time",
+      today(chat.touched)
+        ? shortTime.format(chat.touched)
+        : new Date(chat.touched).toLocaleDateString("ar-SY"),
+    )
+    stamp.title = time(chat.touched)
+    add(button, "span", chat.last).dir = "auto"
+    const status = add(
       button,
       "small",
-      time(chat.touched) + " · " + chat.total + " رسالة" + (chat.dislikes ? " · 👎 " + chat.dislikes : ""),
+      (chat.human ? "الفريق" : "المساعد") + " · " + messageCount(chat.total),
     )
-    if (chat.latestRole === "customer") add(button, "b", "بانتظار الرد")
-    add(button, "div", chat.last).dir = "auto"
+    if (chat.latestRole === "customer") add(status, "strong", "بانتظار الرد")
+    if (chat.dislikes) add(status, "em", "تقييم سلبي " + chat.dislikes)
     button.dataset.conversation = String(chat.id)
     button.setAttribute("aria-current", String(chat.id === current))
-    button.onclick = () => selectChat(chat.id)
+    button.onclick = () => {
+      if (saving) return
+      setChat(chat.id)
+      drawChats()
+      void view()
+    }
     if (button.dataset.conversation === focused) button.focus({ preventScroll: true })
   }
-  if (!chats.children.length) add(chats, "p", "لا توجد محادثات مطابقة.")
+  const empty = conversations.length ? "لا توجد محادثات مطابقة." : "لا توجد محادثات بعد."
+  if (!matches.length) add(chats, "p", empty)
+  const hint = current ? "جارٍ تحميل المحادثة…" : empty
+  if ($("#choose span").textContent !== hint) $("#choose span").textContent = hint
+}
+$("#back-to-chats").onclick = () => {
+  if (saving) return
+  const previous = current
+  setChat(0)
+  drawChats()
+  chats.querySelector('[data-conversation="' + previous + '"]')?.focus()
+}
+narrowInbox.onchange = () => {
+  if (!saving && !$("#inbox").hidden) {
+    drawChats()
+    void view()
+  }
 }
 function showMessages(data, older) {
+  const opening = $("#room").hidden
   $("#choose").hidden = true
   $("#room").hidden = false
+  if (opening && narrowInbox.matches) $("#back-to-chats").focus({ preventScroll: true })
   human = data.human
   $("#room-title").textContent = "محادثة " + current
   $("#mode").textContent = human ? "الفريق يرد الآن" : "المساعد يعمل"
   $("#switch-mode").textContent = human ? "استئناف المساعد" : "إيقاف المساعد"
+  icon($("#switch-mode"), human ? "play" : "pause")
+  $("#pause-note").hidden = human
   const previous = visible
   visible = older ? [...data.messages, ...previous] : data.messages
   const bottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 30
@@ -215,36 +270,44 @@ function showMessages(data, older) {
   )
     return
   const oldHeight = feed.scrollHeight
+  const oldTop = feed.scrollTop
   more = data.more
   feed.replaceChildren()
   if (more) add(feed, "button", "عرض رسائل أقدم").onclick = () => view(true)
+  let date
   for (const msg of visible) {
+    const next = today(msg.time) ? "اليوم" : fullDay.format(msg.time)
+    if (date !== next) add(feed, "div", next).className = "chat-day"
+    date = next
     const row = add(feed, "div")
     row.dataset.role = msg.role
     if (msg.rating < 0) row.dataset.down = ""
     const label = { customer: "الزبون", assistant: "المساعد", staff: "الفريق", store: "المتجر" }[msg.role]
-    const score = msg.rating > 0 ? " · 👍" : msg.rating < 0 ? " · 👎" : ""
-    add(
-      row,
-      "small",
-      label + " · " + time(msg.time) + score + (msg.corrects ? " · تصحيح للرد " + msg.corrects : ""),
-    )
+    const line = add(row, "div")
+    line.className = "byline"
+    add(line, "b", label)
+    add(line, "time", shortTime.format(msg.time)).dateTime = new Date(msg.time).toISOString()
+    if (msg.rating) add(line, "span", msg.rating > 0 ? "تقييم إيجابي" : "تقييم سلبي")
+    if (msg.corrects) add(line, "span", "تصحيح للرد " + msg.corrects)
     add(row, "p", msg.text).dir = "auto"
     if (msg.role === "assistant") {
-      const correct = add(row, "button", "تصحيح الرد " + msg.id)
-      correct.className = "secondary"
+      const correct = add(row, "button", "تصحيح الرد")
+      correct.title = "تصحيح الرد " + msg.id
+      correct.className = "secondary quiet"
+      icon(correct, "edit")
       correct.onclick = () => {
         if (response.value.trim() && !confirm("استبدال المسودة؟")) return
         corrects = msg.id
         $("#correction").hidden = false
-        $("#send").textContent = "إرسال التصحيح"
+        $("#send span").textContent = "إرسال التصحيح"
         response.value = msg.text
         response.focus()
       }
     }
   }
-  if (older) feed.scrollTop = feed.scrollHeight - oldHeight
+  if (older) feed.scrollTop = oldTop + feed.scrollHeight - oldHeight
   else if (bottom || !previous.length) feed.scrollTop = feed.scrollHeight
+  else feed.scrollTop = oldTop
 }
 async function view(older = false) {
   if (!current || saving) return
@@ -290,6 +353,7 @@ async function change(action) {
   saving = true
   revision++
   syncId++
+  $("#conversation-filter").disabled = true
   $("#send").disabled = $("#switch-mode").disabled = response.disabled = true
   try {
     const data = await request(
@@ -313,11 +377,15 @@ async function change(action) {
     /* preserve the draft on failure */
   } finally {
     saving = false
+    $("#conversation-filter").disabled = false
     $("#send").disabled = $("#switch-mode").disabled = response.disabled = false
     void refresh()
   }
 }
-$("#conversation-filter").onchange = drawChats
+$("#conversation-filter").onchange = () => {
+  drawChats()
+  void view()
+}
 $("#cancel").onclick = () => {
   resetCorrection()
   response.value = ""
