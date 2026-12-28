@@ -21,10 +21,11 @@ const types = {
 }
 
 // Loopback for development and browser tests. The Railway upload contains only the generated files.
-export function preview(port = 4173, dir = "dist") {
+export function preview(port = 4173, dir = "dist", api) {
   const base = resolve(dir)
   const server = createServer(async (req, res) => {
     try {
+      if (api && /^\/api\/chat(?:\/(?:history|rate))?$/.test(req.url)) return api.emit("request", req, res)
       if (!req.url || !["GET", "HEAD"].includes(req.method || "")) {
         res.writeHead(405).end()
         return

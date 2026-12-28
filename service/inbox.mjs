@@ -140,6 +140,16 @@ export function inbox(db) {
     save,
     pending,
     lookup,
+    // The local resolver can follow a selection across short replies without
+    // sending a longer or older conversation to the inference provider.
+    selections(id, before) {
+      return db
+        .prepare(
+          "SELECT role,text FROM messages WHERE thread=? AND id<? AND time>=? AND role IN ('customer','staff') ORDER BY id DESC LIMIT 10",
+        )
+        .all(id, before, Date.now() - 20 * 60 * 1000)
+        .reverse()
+    },
     previous(id, before) {
       return db
         .prepare("SELECT role,text FROM messages WHERE thread=? AND id<? ORDER BY id DESC LIMIT 6")

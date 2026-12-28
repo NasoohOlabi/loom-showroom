@@ -47,9 +47,13 @@ function limiter() {
   }
 }
 
-export function createApp(db, { send = fetch, wa = {} } = {}) {
+export function createApp(db, { send = fetch, wa = {}, local } = {}) {
   const messages = inbox(db)
-  const handler = chat(db, send, messages)
+  // Use the dashboard's inventory snapshot even before its first admin visit.
+  // Never send customer orders, supplier details or ledger entries to the model.
+  const readStock = () =>
+    demo(db, undefined, (_, data) => new Map(data.products.map((p) => [p.sku, p.stock])))
+  const handler = chat(db, send, messages, local, readStock)
   const orderHandler = orders(db, wa, messages)
   const allow = limiter()
   return createServer({ requestTimeout: 15000, headersTimeout: 12000 }, async (req, res) => {
@@ -95,8 +99,14 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
           if (req.method === "GET") return demo(db, undefined, reply)
         } else if (path !== "/api/admin/chats") return await orderHandler(req, res)
       } else {
-        if (!customer.has(path) || req.headers.origin !== origin) return reply(403)
-        res.setHeader("Access-Control-Allow-Origin", origin)
+        const allowedOrigin = local ? "http://" + req.headers.host : origin
+        if (
+          !customer.has(path) ||
+          req.headers.origin !== allowedOrigin ||
+          (local && !/^localhost:\d+$|^127\.0\.0\.1:\d+$/.test(req.headers.host))
+        )
+          return reply(403)
+        res.setHeader("Access-Control-Allow-Origin", allowedOrigin)
         res.setHeader("Vary", "Origin")
         if (req.method === "OPTIONS")
           return res
@@ -106,7 +116,7 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
               "Access-Control-Max-Age": "600",
             })
             .end()
-        if (!allow("read:" + client(req), 180)) return reply(429)
+        if (!local && !allow("read:" + client(req), 180)) return reply(429)
       }
       if (req.method !== "POST") return reply(405)
       if (req.headers["content-type"]?.split(";")[0] !== "application/json") return reply(415)
