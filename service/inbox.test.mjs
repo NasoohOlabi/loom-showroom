@@ -264,3 +264,39 @@ test("origin, admin access, health, metering and legacy clients", async (t) => {
   for (let n = 0; n < 4; n++) await chat("Compare", { shortcut: 0 })
   await chat("Wait", {}, 429)
 })
+
+test("admin planner authenticates, sends only prompts and cannot commit or replay inventory changes", async (t) => {
+  let calls = 0
+  const message = "sold 1 F-01/150"
+  const { req } = await fixture(t, async (_, options) => {
+    calls++
+    const payload = JSON.parse(options.body)
+    assert.deepEqual(JSON.parse(payload.input.slice(payload.input.indexOf("{"))), { message, previous: "" })
+    assert.equal(payload.store, false)
+    return Response.json({
+      output: [
+        {
+          type: "message",
+          content: [
+            { type: "output_text", text: JSON.stringify({ action: "sale", query: "F-01/150", qty: 1 }) },
+          ],
+        },
+      ],
+    })
+  })
+  const path = "admin/assistant"
+  await req(path, { message }, 401)
+  await req(path, { message: 42 }, 400, true)
+  assert.equal(calls, 0)
+  const read = () => req("admin/demo", undefined, 200, true)
+  const before = await read()
+  assert.equal((await req(path, { message }, 200, true)).action, "sale")
+  assert.equal(calls, 1)
+  assert.deepEqual(await read(), before)
+  const p = before.products.find((p) => p.stock > 0)
+  const change = { rev: before.rev, action: "stock", sku: p.sku, delta: -1, reason: "shop sale" }
+  const after = await req("admin/demo", change, 200, true)
+  await req("admin/demo", change, 409, true)
+  assert.deepEqual(await read(), after)
+  assert.equal(after.moves[0].balance, p.stock - 1)
+})

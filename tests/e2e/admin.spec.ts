@@ -14,7 +14,9 @@ test("staff receive stock, sell out, collect payment and cancel on a phone", asy
   const previous = process.env.ADMIN_PASSWORD
   process.env.ADMIN_PASSWORD = password
   const db = register(dir.path)
-  const server = createApp(db)
+  const server = createApp(db, {
+    send: Object.assign(async () => new Response(null, { status: 503 }), { preconnect: fetch.preconnect }),
+  })
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
   try {
@@ -58,6 +60,38 @@ test("staff receive stock, sell out, collect payment and cancel on a phone", asy
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator("html")).toHaveAttribute("data-ui", "material")
     const tab = (name: string) => page.locator('[data-page="' + name + '"]').click()
+    await page.locator("#ask").click()
+    const desk = page.locator("#desk")
+    await desk.getByLabel("رسالة للمساعد").fill("بعت ٢ QA/XL")
+    await desk.getByLabel("رسالة للمساعد").press("Enter")
+    await expect(desk.getByLabel("الكمية")).toHaveValue("2")
+    for (const action of ["إنشاء طلب للصنف", "شراء للصنف"]) {
+      await desk.getByText(action).click()
+      await expect(editor.locator("select").first()).toHaveValue("QA/XL")
+      await expect(editor.getByLabel("الكمية")).toHaveValue("2")
+      await page.locator("#dismiss").click()
+      await page.locator("#ask").click()
+    }
+    await desk.getByText("مراجعة الحركة").click()
+    await expect(desk).toContainText("من 12 إلى 10")
+    await desk.getByText("إلغاء", { exact: true }).click()
+    await expect(desk.locator(".desk-review")).toHaveCount(0)
+    await desk.getByText("مراجعة الحركة").click()
+    await desk.getByText("تأكيد وحفظ").click()
+    await expect(desk).toContainText("الرصيد بعد الحركة 10")
+    await desk.getByText("طلبات آخر ٣ أيام").click()
+    await expect(desk).toContainText("طلبات الموقع (0)")
+    await expect(desk).toContainText("طلبات الإدارة التجريبية")
+    await desk.getByLabel("تجميع حسب").selectOption("product")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await desk.getByText("محادثة جديدة").click()
+    await desk.getByText("بيع في المحل", { exact: true }).click()
+    await desk.getByPlaceholder("اسم المنتج أو الرمز والمقاس").fill("QA/XL")
+    await desk.getByLabel("نوع الحركة").selectOption("restock")
+    await desk.getByLabel("الكمية").fill("2")
+    await desk.getByText("مراجعة الحركة").click()
+    await desk.getByText("تأكيد وحفظ").click()
+    await expect(desk).toContainText("الرصيد بعد الحركة 12")
     await tab("stock")
     await expect(product).toContainText("12 قطعة")
     await product.getByRole("button", { name: "حركة مخزون" }).click()

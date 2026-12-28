@@ -28,6 +28,7 @@ try {
     ["/admin.js", "admin.js"],
     ["/wa.js", "wa.js"],
     ["/dashboard.js", "dashboard.js"],
+    ["/desk.js", "desk.js"],
     ["/admin.css", "admin.css"],
     ["/admin-media.css", "admin-media.css"],
   ]) {
@@ -37,7 +38,13 @@ try {
       path + " differs from the verified release",
     )
   }
-  for (const path of ["/api/admin/orders", "/api/admin/chats", "/api/admin/whatsapp", "/api/admin/demo"]) {
+  for (const path of [
+    "/api/admin/orders",
+    "/api/admin/chats",
+    "/api/admin/whatsapp",
+    "/api/admin/demo",
+    "/api/admin/assistant",
+  ]) {
     const res = await verify(path, 401)
     await res.body?.cancel()
   }

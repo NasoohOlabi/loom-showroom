@@ -1,3 +1,4 @@
+import { desk } from "./desk.js"
 const icons = {
   wa: "M20.5 11.6a8.6 8.6 0 0 1-12.6 7.7l-5 1.4 1.4-4.9A8.6 8.6 0 1 1 20.5 11.6ZM8 7c-1 0-1.6 1.5-1.1 3.2a11 11 0 0 0 6.9 6.5c1.6.4 3.2-.5 3.2-1.6l-3-1.7-1.3 1a9 9 0 0 1-3.1-3.1l1-1.3L9 7Z",
   home: "M3 10 12 3l9 7v11h-7v-7h-4v7H3z",
@@ -131,6 +132,8 @@ export function dashboard(data, { $, add, request, labels, money, time, load, re
   }
   function navigate(next, filter = "", term = "") {
     page = next
+    $("#desk").hidden = next !== "desk"
+    $("#ask").setAttribute("aria-pressed", String(next === "desk"))
     $("#error").textContent = ""
     $("#menu").close()
     $("#orders").hidden = next !== "orders"
@@ -143,6 +146,7 @@ export function dashboard(data, { $, add, request, labels, money, time, load, re
       String(["purchases", "moves", "orders", "inbox", "wa"].includes(page)),
     )
     window.scrollTo(0, 0)
+    if (next === "desk") return
     if (next === "wa") return
     if (next === "inbox") return void refresh()
     if (next === "orders") return void load().catch(() => {})
@@ -488,7 +492,7 @@ export function dashboard(data, { $, add, request, labels, money, time, load, re
     }
     state.onchange()
   }
-  function purchaseForm(product = data.products[0]) {
+  function purchaseForm(product = data.products[0], units = 1) {
     openEditor(
       "أمر شراء",
       () => ({
@@ -505,7 +509,7 @@ export function dashboard(data, { $, add, request, labels, money, time, load, re
     for (const p of data.products) item.add(new Option(p.sku + " · " + p.name, p.sku))
     item.value = product.sku
     const info = add(fields, "small")
-    const qty = input(fields, "الكمية", 1, 1)
+    const qty = input(fields, "الكمية", units, 1)
     const cost = input(fields, "تكلفة الوحدة (ل.س)", "", 1)
     const total = block(fields, "total", "b")
     add(fields, "small", "تُضاف الكمية للمخزون عند تأكيد الاستلام فقط.")
@@ -612,7 +616,7 @@ export function dashboard(data, { $, add, request, labels, money, time, load, re
     qty.oninput = update
     update()
   }
-  function orderForm(customer = {}) {
+  function orderForm(customer = {}, product, units = 1) {
     const available = data.products.filter((p) => p.stock > 0)
     if (!available.length) {
       openEditor("نفد المخزون")
@@ -669,7 +673,8 @@ export function dashboard(data, { $, add, request, labels, money, time, load, re
       const item = add(add(row, "label", "الصنف"), "select")
       for (const p of available) item.add(new Option(p.sku + " · " + p.name, p.sku))
       item.value = (available.find((p) => !lines.some((l) => l.item.value === p.sku)) || available[0]).sku
-      const qty = input(row, "الكمية", 1, 1)
+      if (!lines.length && product) item.value = product.sku
+      const qty = input(row, "الكمية", lines.length ? 1 : units, 1)
       const remove = button(row, "حذف", () => {
         lines.splice(lines.indexOf(line), 1)
         row.remove()
@@ -752,5 +757,29 @@ export function dashboard(data, { $, add, request, labels, money, time, load, re
     }
   }
   query.oninput = scope.onchange = draw
+  desk($("#desk"), {
+    icon,
+    add,
+    request,
+    labels,
+    money,
+    navigate,
+    entry(action, sku, qty) {
+      const product = bySku(sku)
+      if (sku && (!product || (action === "order" && !product.stock)))
+        return notify("تحقق من الصنف والرصيد أولاً")
+      const units = Number.isSafeInteger(qty) && qty > 0 ? qty : 1
+      navigate({ order: "sales", product: "stock", buy: "purchases" }[action])
+      if (action === "buy") purchaseForm(product, units)
+      else if (action === "order") orderForm({}, product, units)
+      else productForm()
+    },
+    update(latest) {
+      if (latest.rev >= data.rev) data = latest
+      if (headings[page]) draw()
+    },
+  })
+  $("#ask").hidden = false
+  $("#ask").onclick = () => navigate("desk")
   navigate("home")
 }

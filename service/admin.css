@@ -1335,3 +1335,166 @@ dialog::backdrop {
     font-size: 13px;
   }
 }
+
+#ask {
+  background: #dceaff;
+  color: #173868;
+  padding: 7px 14px;
+  font-weight: 600;
+}
+#ask[aria-pressed="true"] {
+  background: white;
+}
+#desk {
+  min-width: 0;
+  max-width: 900px;
+  overflow-wrap: anywhere;
+}
+#desk > .row:first-child {
+  justify-content: space-between;
+}
+#desk .panel {
+  margin: 14px 0;
+  scroll-margin-top: 12px;
+}
+#desk h2 {
+  color: #17468b;
+  margin-bottom: 8px;
+}
+#desk p,
+#desk small,
+#desk summary {
+  display: block;
+  margin-block: 10px;
+  line-height: 1.9;
+}
+#desk summary {
+  cursor: pointer;
+  color: #17468b;
+  font-weight: 600;
+}
+#desk form {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 10px;
+  z-index: 1;
+  box-shadow: 0 6px 24px #17284c12;
+  padding: 10px;
+}
+#desk input {
+  min-width: 0;
+  width: 100%;
+}
+#desk form input {
+  flex: 1;
+}
+#desk select {
+  width: auto;
+  max-width: 100%;
+  margin-block: 6px;
+}
+#desk input[type="number"] {
+  width: 90px;
+}
+#desk .desk-item {
+  display: block;
+  width: 100%;
+  background: white;
+  color: #193458;
+  border-radius: 0;
+  text-align: start;
+  border-bottom: 1px solid var(--rule);
+  padding: 12px 0;
+}
+#desk .desk-item:hover {
+  background: #edf4ff;
+}
+
+#desk div:has(> .desk-item) {
+  max-height: 320px;
+  overflow: auto;
+}
+.desk-review {
+  border-inline-start: 4px solid #185bbb;
+  background: #eef5ff;
+  padding: 14px;
+  margin-top: 12px;
+}
+.desk-review button {
+  margin: 4px;
+}
+.desk-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.desk-line progress,
+.desk-line small {
+  width: 100%;
+  accent-color: #185bbb;
+}
+.desk-line progress {
+  height: 8px;
+}
+#desk:has(.desk-log:not(:empty)) .desk-intro {
+  display: none;
+}
+@media (max-width: 850px) {
+  #desk form {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+  #desk h1 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 550px) {
+  header .wrap > span:has(+ #ask:not([hidden])) {
+    display: none;
+  }
+  #ask {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+}
+
+.desk-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.desk-tools .quiet {
+  justify-content: flex-start;
+  background: white;
+  border-radius: 0;
+  padding: 14px;
+  font-size: 14px;
+  text-align: start;
+}
+.desk-tools svg {
+  color: #185bbb;
+}
+@media (min-width: 1100px) {
+  .desk-tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 440px) {
+  .desk-tools .quiet {
+    font-size: 12px;
+    padding: 12px 8px;
+    gap: 6px;
+  }
+  .desk-tools svg {
+    width: 18px;
+  }
+}
