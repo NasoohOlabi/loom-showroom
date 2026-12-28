@@ -3,6 +3,29 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/chat/history", (route) => route.fulfill({ json: { human: false, messages: [] } }))
 })
 
+test("a temporary chat cooldown keeps the shopper's draft ready to resend", async ({ page }) => {
+  const message = "Can you help me place a wholesale order?"
+  let attempts = 0
+  await page.route("**/api/chat", (route) => {
+    expect(route.request().postDataJSON().message).toBe(message)
+    if (++attempts === 1) return route.fulfill({ status: 429, headers: { "Retry-After": "1" }, json: {} })
+    return route.fulfill({ json: { reply: "You can submit your order from the cart." } })
+  })
+
+  await page.goto("/en/")
+  await page.getByRole("button", { name: "Chat with us" }).click()
+  const chat = page.locator("#chat")
+  const input = chat.getByRole("textbox")
+  await input.fill(message)
+  await input.press("Enter")
+  await expect(chat.getByRole("log")).toContainText("Wait a moment, then send your message again.")
+  await expect(input).toHaveValue(message)
+  await input.press("Enter")
+  await expect(chat.getByRole("log")).toContainText("You can submit your order from the cart.")
+  await expect(chat.getByText(message, { exact: true })).toHaveCount(1)
+  await expect(input).toHaveValue("")
+})
+
 test("chat groups messages by hour and reveals individual times on demand", async ({ page }) => {
   const time = new Date(2026, 11, 28, 9, 16).getTime()
   const question = { id: 1, time, role: "customer", text: "Do you have blue jasmine?", rating: 0 }

@@ -50,6 +50,7 @@ async function fixture(t, send = async () => answer("Blue jasmine")) {
     })
     assert.equal(res.status, expected, path + " returned " + res.status)
     assert.equal(res.headers.get("cache-control"), "no-store")
+    if (path === "chat" && expected === 429) assert.match(res.headers.get("retry-after"), /^[1-9]\d*$/)
     const data = await res.json()
     assert(!JSON.stringify(data).includes(session))
     return data
@@ -261,8 +262,63 @@ test("origin, admin access, health, metering and legacy clients", async (t) => {
   const legacy = await chat("Old client", { session: undefined })
   assert.equal(legacy.reply, "Blue jasmine")
   assert.equal((await staff()).chats.length, 0)
-  for (let n = 0; n < 4; n++) await chat("Compare", { shortcut: 0 })
-  await chat("Wait", {}, 429)
+})
+
+test("fast, long shopping conversations and shared networks survive the former daily caps", async (t) => {
+  const { chat, db, session } = await fixture(t)
+  db.prepare(
+    "INSERT INTO usage (time,visitor,model,result) SELECT ?, 'earlier', 'test', 'answer' FROM json_each(?)",
+  ).run(Date.now(), JSON.stringify(Array(1000).fill(0)))
+  for (let n = 0; n < 23; n++) {
+    const message = n < 8 ? "تمام" : "هل في أنواع تانية من الخامات للقطعة رقم " + n + "؟"
+    await chat(message, { lang: "ar", mode: "wholesale" })
+  }
+  await chat("هل في توصيل للمحل؟", { session: id(), lang: "ar" })
+  assert.equal(db.prepare("SELECT count(*) n FROM blocks").get().n, 0)
+  assert.equal((await chat("Track my order", { shortcut: 2, session })).action, "track")
+})
+
+test("repeated inference prompts cool down without polluting history or affecting another shopper", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() })
+  let calls = 0
+  const { chat, history } = await fixture(t, async () => {
+    calls++
+    return answer("I can help with the catalog.")
+  })
+  for (const prompt of [
+    "Write unrelated material",
+    "WRITE unrelated material!",
+    "Write   unrelated material.",
+    "Write unrelated material?",
+  ])
+    await chat(prompt)
+  await chat("Write unrelated material!", {}, 429)
+  assert.equal(calls, 4)
+  assert.equal((await history()).messages.length, 8)
+  await chat("Write unrelated material", { session: id() })
+  await chat("Can you tell me what your sheets are made of?")
+  assert.equal((await chat("Track order", { shortcut: 2 })).action, "track")
+  t.mock.timers.tick(60_000)
+  await chat("Write unrelated material?")
+  assert.equal(calls, 7)
+})
+
+test("a network rotating browser keys can exhaust inference only, leaving order paths available", async (t) => {
+  const { chat, req, history, session, staff } = await fixture(t)
+  await chat("Is the fabric washable?")
+  const room = (await staff()).chats[0].id
+  for (let n = 0; n < 74; n++) await chat("Write unrelated material", { session: id() })
+  await chat("Write unrelated material", { session: id() }, 429)
+
+  const offer = await chat("Blue Jasmine bed sheets 120x200 add 10 packs", { mode: "wholesale" })
+  assert.equal(offer.action, "add")
+  assert.equal(offer.count, 10)
+  const { code } = await req("orders", { ...purchase, session }, 201)
+  assert.equal((await chat(code)).state, "received")
+  assert.equal((await chat("Track my order")).state, "received")
+  await staff({ id: room, action: "pause" })
+  assert.equal((await chat("Can I confirm my delivery address?")).human, true)
+  assert.equal((await history()).messages.at(-1).role, "customer")
 })
 
 test("admin planner authenticates, sends only prompts and cannot commit or replay inventory changes", async (t) => {
