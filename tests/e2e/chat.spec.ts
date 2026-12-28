@@ -174,3 +174,50 @@ test("comparison shortcut supplies context and chat survives closing", async ({ 
   await launcher.click()
   await expect(chat.getByRole("log")).toContainText("Both are cotton.")
 })
+
+test("a failed restore followed by a send still recovers earlier messages in order", async ({ page }) => {
+  const time = Date.now()
+  const messages = [
+    { id: 1, time, role: "customer", text: "Blue jasmine?", rating: 0 },
+    { id: 2, time, role: "assistant", text: "Available in blue.", rating: 0 },
+    { id: 3, time, role: "customer", text: "Which widths?", rating: 0 },
+    { id: 4, time, role: "assistant", text: "Two widths.", rating: 0 },
+  ]
+  let fail = true
+  let session: string | undefined
+  await page.route("**/api/chat/history", (route) => {
+    const body = route.request().postDataJSON()
+    expect(body.session === session).toBe(true)
+    if (fail) return route.abort()
+    return route.fulfill({
+      json: { human: false, messages: messages.filter((row) => row.id > (body.after ?? 0)) },
+    })
+  })
+  await page.route("**/api/chat", (route) => {
+    const body = route.request().postDataJSON()
+    const pair = session ? messages.slice(2) : messages.slice(0, 2)
+    session ??= body.session
+    expect(body.session === session).toBe(true)
+    return route.fulfill({ json: { reply: pair[1]!.text, messages: pair } })
+  })
+  await page.goto("/en/")
+  const launcher = page.getByRole("button", { name: "Chat with us" })
+  const chat = page.locator("#chat")
+  const input = chat.getByRole("textbox")
+  await launcher.click()
+  await input.fill(messages[0]!.text)
+  await input.press("Enter")
+  await expect(chat.locator("[data-message]")).toHaveCount(2)
+  await page.reload()
+  await launcher.click()
+  await expect(chat.locator("[data-chat-status]")).toContainText("Retrying")
+  await input.fill(messages[2]!.text)
+  await input.press("Enter")
+  await expect(chat.locator('[data-message="4"]')).toBeVisible()
+  fail = false
+  await chat.getByRole("button", { name: "Close" }).click()
+  await launcher.click()
+  await expect(chat.locator(".chat-message")).toHaveText(messages.map((row) => row.text))
+  await expect(chat.locator(".chat-hour")).toHaveCount(1)
+  await expect(chat.locator("[data-chat-status]")).toBeHidden()
+})

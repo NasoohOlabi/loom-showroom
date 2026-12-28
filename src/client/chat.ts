@@ -39,6 +39,7 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
   const formatHour = new Intl.DateTimeFormat(lang, { timeStyle: "short" })
   let lastHour: Date | undefined
   let cursor = 0,
+    restoring = known,
     syncing = false,
     sending = false,
     human = false,
@@ -61,15 +62,8 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
     if (!res.ok) throw Error(String(res.status))
     return res.json()
   }
-  function stamp(p: HTMLElement, msg: Message) {
-    if (seen.has(msg.id)) return
-    seen.add(msg.id)
-    cursor = Math.max(cursor, msg.id)
-    const row = p.parentElement!
-    row.dataset.message = String(msg.id)
-    row.className = msg.role
-
-    const hour = new Date(msg.time)
+  function addHour(row: HTMLElement, time: number) {
+    const hour = new Date(time)
     hour.setMinutes(0, 0, 0)
     if (hour.getTime() !== lastHour?.getTime()) {
       const divider = document.createElement("span")
@@ -82,6 +76,16 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
       row.before(divider)
       lastHour = hour
     }
+  }
+  function stamp(p: HTMLElement, msg: Message) {
+    if (seen.has(msg.id)) return
+    seen.add(msg.id)
+    cursor = Math.max(cursor, msg.id)
+    const row = p.parentElement!
+    row.dataset.message = String(msg.id)
+    row.className = msg.role
+
+    addHour(row, msg.time)
 
     const at = document.createElement("time")
     at.className = "chat-time"
@@ -151,19 +155,36 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
     if (!known || syncing || sending || !dialog.open || document.hidden || signal.aborted) return
     syncing = true
     try {
-      const data = await post("/history", { after: cursor || undefined })
-      if (sending || !dialog.open || signal.aborted) return
+      // A send can finish before the first history request, or after it failed.
+      // Its message ID must not become the starting point for restoring history.
+      const before = cursor
+      const data = await post("/history", { after: restoring ? undefined : cursor || undefined })
+      if (sending || before !== cursor || !dialog.open || signal.aborted) return
       takeover(Boolean(data.human))
       const bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30
       const top = log.scrollTop
-      for (const row of data.messages as Message[]) {
-        if (seen.has(row.id)) continue
-        stamp(bubble(row.text, row.role === "customer"), row)
+      const messages = data.messages as Message[]
+      const backfill = restoring && messages.some((row) => row.id < cursor && !seen.has(row.id))
+      if (backfill) {
+        // Keep existing bubbles (including live cart buttons), then regroup by hour.
+        log.querySelectorAll(".chat-hour").forEach((el) => el.remove())
+        lastHour = undefined
+        history.length = 0
+      }
+      for (const row of messages) {
+        if (seen.has(row.id)) {
+          if (!backfill) continue
+          const existing = get(log, `[data-message="${row.id}"]`)
+          log.append(existing)
+          addHour(existing, row.time)
+        } else stamp(bubble(row.text, row.role === "customer"), row)
         history.push(row.text.slice(0, 600))
       }
+      restoring = false
       log.scrollTop = bottom ? log.scrollHeight : top
     } catch {
-      /* a transient offline check should not interrupt typing */
+      if (restoring && !sending && !signal.aborted)
+        notice(t("تعذّر تحميل المحادثة السابقة. سنحاول مجدداً.", "Couldn't load earlier messages. Retrying."))
     } finally {
       syncing = false
     }
@@ -257,7 +278,7 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
   const timer = window.setInterval(sync, 4000)
   signal.addEventListener("abort", () => clearInterval(timer), { once: true })
   document.addEventListener("visibilitychange", sync, { signal })
-  notice()
+  if (restoring) notice(t("جارٍ تحميل المحادثة السابقة…", "Loading earlier messages…"))
   return () => {
     void sync()
   }
