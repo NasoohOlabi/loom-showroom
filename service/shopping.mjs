@@ -130,25 +130,7 @@ function cartSummary(catalog, cart, lang) {
   )
 }
 
-// Sample quantities follow the showroom's demo ledger. No order or customer
-// record is needed to look up a balance. Never promise live availability.
-function sampleStock(db, catalog, product, size) {
-  // The optional operations demo stores its ledger as JSON. Project only
-  // the public balance. Never include staff orders or movements in chat.
-  if (db?.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='demo_shop'").get()) {
-    const row = db
-      .prepare(
-        "SELECT json_extract(p.value,'$.stock') AS stock FROM demo_shop d, json_each(d.data,'$.products') p WHERE d.id=1 AND json_extract(p.value,'$.sku')=?",
-      )
-      .get(product.code + "/" + size)
-    if (Number.isSafeInteger(row?.stock) && row.stock >= 0) return row.stock
-  }
-  const all = catalog.products.flatMap((p) => p.variants.map((v) => p.code + "/" + v.size))
-  const i = all.indexOf(product.code + "/" + size)
-  return i % 11 === 0 ? 0 : i % 5 === 0 ? 4 : 15 + ((i * 19) % 62)
-}
-
-export function shoppingAnswer(catalog, { message, history = [], lang, mode, page, cart }, db) {
+export function shoppingAnswer(catalog, { message, history = [], lang, mode, page, cart }, readStock) {
   const ar = lang === "ar",
     wholesale = mode === "wholesale"
   const t = (a, b) => (ar ? a : b)
@@ -345,7 +327,11 @@ export function shoppingAnswer(catalog, { message, history = [], lang, mode, pag
   }
   if (stock && !list) {
     if (size && !v) return askSize()
-    const rows = (v ? [v] : p.variants).map((x) => x.size + " → " + sampleStock(db, catalog, p, x.size))
+    const balances = readStock()
+    const rows = (v ? [v] : p.variants).map((x) => {
+      const count = balances.get(p.code + "/" + x.size)
+      return x.size + " → " + (Number.isSafeInteger(count) && count >= 0 ? count : t("غير معروف", "unknown"))
+    })
     return answer(
       t("مخزون تجريبي فقط", "Demo stock only") +
         " · " +

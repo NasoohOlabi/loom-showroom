@@ -35,7 +35,7 @@ const fields = {
   size: { type: "string" },
   count: { type: "integer" },
 }
-export function chat(db, send = fetch, inbox, local) {
+export function chat(db, send = fetch, inbox, local, readStock) {
   const model = local?.model ?? "gpt-6.2-sol"
   const salt = db.prepare("SELECT salt FROM secrets").get().salt
   let active = 0
@@ -201,7 +201,7 @@ export function chat(db, send = fetch, inbox, local) {
           page: body.page,
           cart: body.cart,
         },
-        db,
+        readStock,
       )
       if (direct) {
         db.prepare("UPDATE usage SET model=NULL WHERE id=?").run(id)

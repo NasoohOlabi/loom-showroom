@@ -49,7 +49,11 @@ function limiter() {
 
 export function createApp(db, { send = fetch, wa = {}, local } = {}) {
   const messages = inbox(db)
-  const handler = chat(db, send, messages, local)
+  // Use the dashboard's inventory snapshot even before its first admin visit.
+  // Never send customer orders, supplier details or ledger entries to the model.
+  const readStock = () =>
+    demo(db, undefined, (_, data) => new Map(data.products.map((p) => [p.sku, p.stock])))
+  const handler = chat(db, send, messages, local, readStock)
   const orderHandler = orders(db, wa, messages)
   const allow = limiter()
   return createServer({ requestTimeout: 15000, headersTimeout: 12000 }, async (req, res) => {

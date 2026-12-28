@@ -4,10 +4,30 @@ import { play } from "./chat-replay.mjs"
 import { appendFileSync, mkdtempSync, readFileSync, mkdirSync } from "node:fs"
 import { once } from "node:events"
 import inventory from "./chat-stock.json" with { type: "json" }
+import { DatabaseSync } from "node:sqlite"
+import { demo } from "../service/demo.mjs"
 import { localApp } from "./lmstudio.mjs"
 const { store } = JSON.parse(readFileSync(".cache/manifest.json"))
 mkdirSync(".local", { recursive: true })
 const dir = mkdtempSync(".local/eval-")
+// Keep the original benchmark balances independent of subsequent dashboard
+// purchases. Apply stock adjustments only in this run's disposable database.
+const fixture = new DatabaseSync(dir + "/chat.sqlite")
+const checked = (status, data) => {
+  if (status !== 200) throw Error("Demo setup failed: " + status)
+  return data
+}
+let ledger = demo(fixture, undefined, checked)
+for (const { sku, stock } of inventory) {
+  const delta = stock - ledger.products.find((p) => p.sku === sku).stock
+  if (delta)
+    ledger = demo(
+      fixture,
+      { action: "stock", rev: ledger.rev, sku, delta, reason: "Local evaluation fixture" },
+      checked,
+    )
+}
+fixture.close()
 const cases = []
 function check(message, expected = {}, input = {}) {
   cases.push({
