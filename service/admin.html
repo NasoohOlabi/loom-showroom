@@ -1,341 +1,216 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" />
   <title>نَوْلة · إدارة المتجر</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #f6f7fa;
-      color: #192d50;
-      font:
-        16px/1.7 Tahoma,
-        Arial,
-        sans-serif;
-    }
-    header {
-      background: #163978;
-      color: white;
-      padding: 18px 6%;
-      display: flex;
-      align-items: center;
-      gap: 22px;
-    }
-    strong {
-      font:
-        bold 32px Georgia,
-        serif;
-    }
-    main {
-      max-width: 1180px;
-      margin: 36px auto;
-      padding: 0 5%;
-    }
-    form,
-    article,
-    .metrics div {
-      background: white;
-      border: 1px solid #dfe5ef;
-      border-radius: 14px;
-      padding: 20px;
-    }
-    form {
-      max-width: 400px;
-      margin: 10vh auto;
-    }
-    input,
-    button,
-    select {
-      font: inherit;
-      color: inherit;
-      padding: 9px 14px;
-      border: 1px solid #ccd5e2;
-      border-radius: 9px;
-      background: white;
-      max-width: 100%;
-    }
-    button {
-      background: #194790;
-      color: white;
-      cursor: pointer;
-      border: none;
-    }
-    button:disabled {
-      opacity: 0.5;
-    }
-    header button {
-      margin-inline-start: auto;
-    }
-    form input,
-    form button {
-      width: 100%;
-      margin-top: 12px;
-    }
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 12px;
-    }
-    .metrics b {
-      display: block;
-      font-size: 26px;
-      color: #17468b;
-    }
-    nav,
-    article,
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    nav {
-      margin: 24px 0;
-    }
-    nav input {
-      flex: 1;
-      min-width: 170px;
-    }
-    article {
-      margin: 12px 0;
-      overflow-wrap: anywhere;
-    }
-    article > div {
-      flex: 1;
-      min-width: 170px;
-    }
-    details {
-      width: 100%;
-      border-top: 1px solid #edf0f5;
-      padding-top: 10px;
-    }
-    summary {
-      cursor: pointer;
-      color: #194790;
-    }
-    small {
-      display: block;
-      color: #546782;
-    }
-    .row {
-      justify-content: space-between;
-      padding: 8px;
-      background: #f6f8fc;
-      margin-top: 6px;
-    }
-    [data-state="delivered"] {
-      background: #e2f5ee;
-      color: #165c49;
-    }
-    [data-state="cancelled"] {
-      color: #a5363c;
-      background: #fff0ee;
-    }
-    [hidden] {
-      display: none;
-    }
-    #error {
-      color: #a5363c;
-      text-align: center;
-    }
-    .tabs,
-    .tools {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin: 20px 0;
-    }
-    .tabs {
-      border-bottom: 1px solid #dfe5ef;
-      padding-bottom: 14px;
-    }
-    .tabs button[aria-pressed="false"],
-    #chats button,
-    .pane .secondary,
-    #cancel {
-      color: #183d77;
-      background: #edf2fc;
-    }
-    .workspace {
-      display: grid;
-      grid-template-columns: minmax(210px, 30%) minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
-    }
-    .pane {
-      background: white;
-      border: 1px solid #dfe5ef;
-      border-radius: 14px;
-      padding: 0 20px;
-    }
-    #chats,
-    #messages {
-      overflow: auto;
-      max-height: 60vh;
-      overscroll-behavior: contain;
-    }
-    #chats button {
-      display: block;
-      width: 100%;
-      text-align: start;
-      margin-bottom: 8px;
-      overflow-wrap: anywhere;
-      white-space: pre-line;
-    }
-    #chats button[aria-current="true"] {
-      background: #163978;
-      color: white;
-    }
-    #chats button[aria-current="true"] small {
-      color: white;
-    }
-    #messages {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-height: 46vh;
-      min-height: 130px;
-    }
-    #messages > div {
-      border-radius: 14px;
-      background: #edf2fc;
-      padding: 12px 16px;
-      align-self: start;
-      max-width: 90%;
-      overflow-wrap: anywhere;
-    }
-    #messages > [data-role="customer"] {
-      align-self: end;
-      background: #f6f7fa;
-    }
-    #messages > [data-role="staff"] {
-      background: #e2f5ee;
-    }
-    #messages > [data-down] {
-      border-inline-start: 4px solid #ae3445;
-    }
-    #messages p {
-      white-space: pre-wrap;
-      margin: 5px 0;
-    }
-    #messages button,
-    #cancel {
-      width: auto;
-      padding: 5px 10px;
-      font-size: 14px;
-    }
-    #respond {
-      max-width: none;
-      padding: 15px 0;
-      border: none;
-      border-top: 1px solid #edf0f5;
-      margin: 16px 0 0;
-    }
-    #respond textarea {
-      display: block;
-      font: inherit;
-      width: 100%;
-      resize: vertical;
-      border: 1px solid #bdcce6;
-      border-radius: 9px;
-      padding: 10px;
-    }
-    #respond small {
-      margin-top: 7px;
-    }
-    #wa img {
-      max-width: 100%;
-    }
-    @media (max-width: 740px) {
-      .workspace {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      #chats {
-        max-height: 24vh;
-      }
-      .pane {
-        padding: 0 12px;
-      }
-      .tools {
-        margin: 12px 0;
-      }
-    }
-  </style>
-  <header><strong>✾ نَوْلة</strong> إدارة المتجر <button id="logout" hidden>تسجيل الخروج</button></header>
-  <main>
-    <p role="alert" id="error"></p>
-    <form>
-      <h2>دخول الإدارة</h2>
-      <label>كلمة المرور<input type="password" required autocomplete="current-password" /></label
-      ><button>دخول</button>
-    </form>
-    <section hidden>
-      <details id="wa">
-        <summary>ربط واتساب المتجر</summary>
-        <p id="wa-status"></p>
-        <img hidden width="280" alt="رمز ربط واتساب" />
-      </details>
-      <div class="tabs">
-        <button id="orders-tab" aria-controls="orders" aria-pressed="true">الطلبات</button>
-        <button id="inbox-tab" aria-controls="inbox" aria-pressed="false">المحادثات</button>
+  <link rel="stylesheet" href="/admin-media.css" />
+  <link rel="stylesheet" href="/admin.css" />
+  <body>
+    <header>
+      <div class="wrap">
+        <strong
+          ><svg viewBox="0 0 60 60" width="32" height="32" fill="currentColor" aria-hidden="true">
+            <path
+              id="petal"
+              fill-rule="evenodd"
+              d="M27.8 27.5C20.8 20 17.7 10.6 22 5c4.2-5.2 12-5.2 16.1 0 4.6 6-.6 15.8-6.2 22.5L30 20c3.1-5.3 4-11.4 0-13.2-4 1.8-3.1 7.9 0 13.2z"
+            />
+            <use href="#petal" transform="rotate(72 30 30)" />
+            <use href="#petal" transform="rotate(144 30 30)" />
+            <use href="#petal" transform="rotate(216 30 30)" />
+            <use href="#petal" transform="rotate(288 30 30)" />
+            <circle cx="30" cy="30" r="3" /></svg
+          >نَوْلة</strong
+        >
+        <span>إدارة المتجر</span>
+        <button id="logout" hidden>تسجيل الخروج</button>
       </div>
-      <div id="orders">
-        <h1>الطلبات</h1>
-        <div class="metrics"></div>
-        <nav>
-          <input type="search" placeholder="رقم الطلب، الاسم، الهاتف، المنتج" aria-label="بحث" /><select
-            aria-label="الحالة"
-          >
-            <option value="">كل الحالات</option></select
-          ><button>تحديث</button>
-        </nav>
-        <div id="list"></div>
-      </div>
-      <div id="inbox" hidden>
-        <h1>جودة المحادثات</h1>
-        <div class="metrics" id="quality"></div>
-        <div class="tools">
-          <label
-            >عرض
-            <select id="conversation-filter">
-              <option value="all">كل المحادثات</option>
-              <option value="negative">فيها تقييم سلبي</option>
-              <option value="human">بإدارة الفريق</option>
-            </select></label
-          >
-          <button id="sync">تحديث</button>
+    </header>
+    <main class="wrap">
+      <p role="alert" id="error"></p>
+      <form id="login" class="panel">
+        <h1>دخول الإدارة</h1>
+        <label>كلمة المرور<input type="password" required autocomplete="current-password" /></label>
+        <button>دخول</button>
+      </form>
+      <section hidden>
+        <aside aria-label="أقسام الإدارة">
+          <div class="tabs">
+            <button data-page="home">الرئيسية</button>
+            <button data-page="sales">الطلبات</button>
+            <button data-page="stock">المخزون</button>
+            <button data-page="clients">العملاء</button>
+            <button data-page="purchases">المشتريات</button>
+            <button data-page="moves">الحركات</button>
+            <span>المتجر المباشر</span>
+            <button data-page="orders" id="orders-tab">طلبات الموقع</button>
+            <button data-page="wa" id="wa-tab">واتساب</button
+            ><button data-page="inbox" id="inbox-tab">محادثات الموقع</button>
+            <button id="settings">الإعدادات</button>
+            <button id="more" aria-haspopup="dialog">المزيد</button>
+          </div>
+        </aside>
+        <div id="demo">
+          <div class="bar title">
+            <h1 id="heading"></h1>
+            <span class="tag">بيانات تجريبية</span>
+            <button id="reload" class="quiet" aria-label="تحديث" title="تحديث"></button>
+            <button id="create"></button>
+          </div>
+          <div class="bar" id="filters">
+            <input type="search" aria-label="بحث تجريبي" id="query" /><select
+              id="scope"
+              aria-label="تصفية"
+            ></select>
+          </div>
+          <div id="content"></div>
         </div>
-        <div class="workspace">
-          <div id="chats" aria-label="المحادثات"></div>
-          <div class="pane">
-            <p id="choose">اختر محادثة لعرض الرسائل والتقييمات.</p>
-            <div id="room" hidden>
-              <div class="tools">
-                <b id="room-title"></b>
-                <span id="mode"></span>
-                <button id="switch-mode"></button>
+        <dialog id="menu" aria-label="المزيد">
+          <div class="bar">
+            <h2>المزيد</h2>
+            <button class="quiet" id="close-menu">إغلاق</button>
+          </div>
+          <div id="shortcuts"></div>
+        </dialog>
+        <dialog id="modal" aria-labelledby="edit-title">
+          <form id="editor">
+            <h2 id="edit-title"></h2>
+            <div id="fields"></div>
+            <p role="alert"></p>
+            <div class="bar">
+              <button id="submit">حفظ</button><button type="button" class="quiet" id="dismiss">إلغاء</button>
+            </div>
+          </form>
+        </dialog>
+        <div id="orders" hidden>
+          <div class="bar title">
+            <h1>طلبات الموقع</h1>
+            <span class="tag live">المتجر المباشر</span>
+          </div>
+
+          <div class="metrics"></div>
+          <nav>
+            <input type="search" placeholder="رقم الطلب، الاسم، الهاتف، المنتج" aria-label="بحث" /><select
+              aria-label="الحالة"
+            >
+              <option value="">كل الحالات</option></select
+            ><button>تحديث</button>
+          </nav>
+          <div id="list"></div>
+        </div>
+        <div id="wa" hidden>
+          <div class="bar title">
+            <h1>واتساب</h1>
+            <span class="tag live" id="wa-status" role="status">جارٍ الاتصال</span>
+            <button class="soft" id="wa-config" aria-controls="wa-setup">إعدادات الربط</button>
+            <button class="quiet" id="wa-sample" aria-pressed="false">تجربة المحادثات</button>
+          </div>
+          <div id="wa-setup" class="panel" hidden>
+            <div>
+              <h2 id="wa-device">ربط هاتف المتجر</h2>
+              <p id="wa-help"></p>
+              <button id="wa-auto" hidden></button><button id="wa-check" class="quiet">تحديث الاتصال</button>
+            </div>
+            <img hidden width="230" alt="رمز ربط واتساب" />
+          </div>
+          <p id="wa-error" role="alert"></p>
+          <div id="wa-workspace" hidden>
+            <div id="wa-directory">
+              <div class="bar">
+                <h2>المحادثات</h2>
+                <span id="wa-count" class="pill"></span>
               </div>
-              <div id="messages" role="log" aria-label="سجل المحادثة"></div>
-              <form id="respond">
-                <div id="correction" hidden>
-                  سيبقى الرد الأصلي ظاهراً مع التصحيح. <button id="cancel" type="button">إلغاء التصحيح</button>
-                </div>
-                <label
-                  >ردّ الفريق<textarea id="response" rows="3" required maxlength="1000" dir="auto"></textarea>
-                </label>
-                <small>عند إرسال الرد سيتوقف المساعد لهذه المحادثة إلى أن تعيد تشغيله.</small>
-                <button id="send">إرسال الرد</button>
+              <input
+                id="wa-search"
+                type="search"
+                aria-label="بحث في واتساب"
+                placeholder="بحث بالرقم أو آخر رسالة"
+              />
+              <select id="wa-filter" aria-label="تصفية محادثات واتساب">
+                <option value="all">كل المحادثات</option>
+                <option value="waiting">بانتظار الرد</option>
+                <option value="bot">يديرها المساعد</option>
+                <option value="team">يديرها الفريق</option>
+              </select>
+              <div id="wa-contacts"></div>
+            </div>
+            <div id="wa-empty">اختر محادثة لعرض الرسائل والتدخّل عند الحاجة.</div>
+            <div id="wa-room" hidden>
+              <div class="bar">
+                <button id="wa-back" class="quiet">رجوع</button>
+                <div><bdi id="wa-name" dir="auto"></bdi><small id="wa-mode"></small></div>
+                <button id="wa-take" class="soft"></button>
+              </div>
+              <div id="wa-log" role="log" aria-label="رسائل واتساب"></div>
+              <form id="wa-compose">
+                <small id="wa-hint"></small>
+                <textarea
+                  id="wa-text"
+                  rows="2"
+                  dir="auto"
+                  required
+                  maxlength="1000"
+                  placeholder="اكتب ردّك…"
+                  aria-label="رد واتساب"
+                ></textarea>
+                <button id="wa-send">إرسال</button>
               </form>
             </div>
           </div>
         </div>
-      </div>
-    </section>
-  </main>
-  <script src="/admin.js"></script>
+        <div id="inbox" hidden>
+          <div class="bar title">
+            <h1>جودة المحادثات</h1>
+            <span class="tag live">المتجر المباشر</span>
+          </div>
+          <div class="metrics" id="quality"></div>
+          <div class="tools">
+            <label
+              >عرض
+              <select id="conversation-filter">
+                <option value="all">كل المحادثات</option>
+                <option value="negative">فيها تقييم سلبي</option>
+                <option value="human">بإدارة الفريق</option>
+              </select></label
+            >
+            <button id="sync">تحديث</button>
+          </div>
+          <div class="workspace">
+            <div id="chats" aria-label="المحادثات"></div>
+            <div class="pane">
+              <p id="choose">اختر محادثة لعرض الرسائل والتقييمات.</p>
+              <div id="room" hidden>
+                <div class="tools">
+                  <b id="room-title"></b>
+                  <span id="mode"></span>
+                  <button id="switch-mode"></button>
+                </div>
+                <div id="messages" role="log" aria-label="سجل المحادثة"></div>
+                <form id="respond">
+                  <div id="correction" hidden>
+                    سيبقى الرد الأصلي ظاهراً مع التصحيح.
+                    <button id="cancel" type="button">إلغاء التصحيح</button>
+                  </div>
+                  <label
+                    >ردّ الفريق<textarea
+                      id="response"
+                      rows="3"
+                      required
+                      maxlength="1000"
+                      dir="auto"
+                    ></textarea>
+                  </label>
+                  <small>عند إرسال الرد سيتوقف المساعد لهذه المحادثة إلى أن تعيد تشغيله.</small>
+                  <button id="send">إرسال الرد</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div id="toast" role="status"></div>
+    <script type="module" src="/admin.js"></script>
+  </body>
 </html>

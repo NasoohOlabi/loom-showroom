@@ -61,6 +61,80 @@ async function fixture(t, send = async () => answer("Blue jasmine")) {
   return { session, db, req, chat, staff, history, base }
 }
 
+test("demo stock, fulfillment, purchasing and reset stay isolated from the storefront", async (t) => {
+  const { req } = await fixture(t)
+  const demo = (body, status = 200) => req("admin/demo", body, status, true)
+  await req("admin/demo", undefined, 401)
+  await req("admin/demo", { action: "reset", rev: 1 }, 401)
+  await req("orders", purchase, 201)
+  const live = await req("admin/orders", undefined, 200, true)
+  let data = await demo()
+  assert.equal(data.orders.length, 96)
+  assert.equal(data.products.length, 41)
+  assert.equal(data.purchases.length, 8)
+  assert(!JSON.stringify(data).includes(purchase.name))
+  const balances = new Map()
+  for (const m of data.moves.toReversed()) {
+    const n = (balances.get(m.sku) ?? 0) + m.delta
+    assert(n >= 0)
+    assert.equal(m.balance, n)
+    balances.set(m.sku, n)
+  }
+  for (const p of data.products) assert.equal(p.stock, balances.get(p.sku) ?? 0)
+  const change = async (body, status = 200) => {
+    const result = await demo({ rev: data.rev, ...body }, status)
+    if (status === 200) data = result
+  }
+  const sku = "TEST/S"
+  const product = { action: "product", sku, name: "Fabric", stock: 5, min: 2, unit: "متر", price: 125 }
+  await change(product)
+  await change(product, 422)
+  await change({ action: "stock", sku, delta: -6, reason: "issue" }, 422)
+  await change({ action: "stock", sku, delta: "2", reason: "invalid" }, 422)
+  await change({ action: "reset", rev: 1 }, 409)
+  const order = {
+    action: "order",
+    name: "Customer",
+    city: "City",
+    lines: [
+      { sku, qty: 3 },
+      { sku, qty: 3 },
+    ],
+  }
+  await change(order, 422)
+  assert.deepEqual(await demo(), data)
+  order.lines[1].qty = 2
+  await change({ ...order, total: 1 })
+  const id = data.orders[0].id
+  assert.equal(data.orders[0].total, 625)
+  assert.equal(data.products[0].stock, 0)
+  await change({ ...product, edit: true, price: 200 })
+  assert.equal(data.orders[0].lines[0].price, 125)
+  const update = { action: "state", id, state: "delivered", paid: true }
+  await change(update)
+  assert.equal(data.orders[0].paid, true)
+  assert.equal(data.products[0].stock, 0)
+  await change({ ...update, state: "cancelled" })
+  await change({ ...update, state: "cancelled" })
+  assert.equal(data.orders[0].paid, false)
+  assert.equal(data.products[0].stock, 5)
+  await change({ action: "stock", sku, delta: -1, reason: "damaged" })
+  await change(update, 422)
+  assert.deepEqual(await demo(), data)
+  await change({ action: "buy", sku, qty: 7, cost: 120, supplier: "Supplier" })
+  assert.equal(data.products[0].stock, 4)
+  const receive = { action: "receive", id: data.purchases[0].id, state: "received" }
+  await change(receive)
+  await change(receive, 422)
+  assert.equal(data.products[0].stock, 11)
+  await change(update)
+  assert.equal(data.products[0].stock, 6)
+  await change({ action: "reset" })
+  assert(!data.products.some((p) => p.sku === sku))
+  assert.equal(data.orders.length, 96)
+  assert.deepEqual(await req("admin/orders", undefined, 200, true), live)
+})
+
 test("existing orders survive service startup, admin changes and private device tracking", async (t) => {
   const { db, req, chat, session, history } = await fixture(t, async () => answer("I will check", "track"))
   await req("orders", { ...purchase, session, items: [{ ...purchase.items[0], count: -1 }] }, 400)

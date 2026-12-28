@@ -26,6 +26,10 @@ try {
   for (const [path, file] of [
     ["/admin", "admin.html"],
     ["/admin.js", "admin.js"],
+    ["/wa.js", "wa.js"],
+    ["/dashboard.js", "dashboard.js"],
+    ["/admin.css", "admin.css"],
+    ["/admin-media.css", "admin-media.css"],
   ]) {
     const res = await verify(path, 200)
     assert(
@@ -33,7 +37,7 @@ try {
       path + " differs from the verified release",
     )
   }
-  for (const path of ["/api/admin/orders", "/api/admin/chats", "/api/admin/whatsapp"]) {
+  for (const path of ["/api/admin/orders", "/api/admin/chats", "/api/admin/whatsapp", "/api/admin/demo"]) {
     const res = await verify(path, 401)
     await res.body?.cancel()
   }

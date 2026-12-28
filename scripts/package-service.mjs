@@ -15,15 +15,19 @@ const source = [
   "chat-admin.mjs",
   "chat.mjs",
   "orders.mjs",
+  "demo.mjs",
   "inbox.mjs",
   "agent.mjs",
   "whatsapp.mjs",
   "admin.html",
   "admin.js",
+  "admin.css",
+  "dashboard.js",
+  "wa.js",
 ]
 const dir = "artifacts/service"
 const hash = createHash("sha256")
-const expected = new Set([...source, "catalog.json", "release.txt"])
+const expected = new Set([...source, "catalog.json", "admin-media.css", "release.txt"])
 for (const part of ["artifacts", dir, dir + "/worker", dir + "/worker/src"]) {
   await mkdir(part, { recursive: true })
   const stat = await lstat(part)
@@ -52,6 +56,7 @@ for (const file of source) {
   // even when a Windows developer has an older CRLF working copy.
   await stage(file, (await readFile(path, "utf8")).replaceAll("\r\n", "\n"))
 }
+await stage("admin-media.css", await readFile(".cache/admin-media.css"))
 const { store } = JSON.parse(await readFile(".cache/manifest.json", "utf8"))
 if (!store?.prints?.length || !store?.products?.length) throw Error("Build the storefront first")
 await stage("catalog.json", JSON.stringify({ store: { products: store.products, prints: store.prints } }))
