@@ -14,9 +14,14 @@ const icons = {
   more: "M4 6h16M4 12h16M4 18h16",
   reload: "M3 11a9 9 0 1 1 2.5 7M3 4v7h7",
   plus: "M5 12h14M12 5v14",
+  visitor: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  plane: "M21 3 2 12l19 9-4-9 4-9ZM17 12H2",
+  edit: "m15 5 4 4M4 16 17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1Z",
+  pause: "M8 5v14m8-14v14",
+  play: "M6 4v16l13-8Z",
   arrow: "m14 6-6 6 6 6",
 }
-function icon(button, name) {
+export function icon(button, name) {
   const ns = "http://www.w3.org/2000/svg"
   const svg = document.createElementNS(ns, "svg")
   const path = document.createElementNS(ns, "path")

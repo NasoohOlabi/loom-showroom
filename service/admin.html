@@ -163,50 +163,53 @@
         </div>
         <div id="inbox" hidden>
           <div class="bar title">
-            <h1>جودة المحادثات</h1>
+            <h1>محادثات الموقع</h1>
             <span class="tag live">المتجر المباشر</span>
+            <div id="quality"></div>
           </div>
-          <div class="metrics" id="quality"></div>
-          <div class="tools">
-            <label
-              >عرض
-              <select id="conversation-filter">
-                <option value="all">كل المحادثات</option>
-                <option value="negative">فيها تقييم سلبي</option>
-                <option value="human">بإدارة الفريق</option>
-              </select></label
-            >
-            <button id="sync">تحديث</button>
-          </div>
-          <div class="workspace">
-            <div id="chats" aria-label="المحادثات"></div>
-            <div class="pane">
-              <p id="choose">اختر محادثة لعرض الرسائل والتقييمات.</p>
-              <div id="room" hidden>
-                <div class="tools">
-                  <b id="room-title"></b>
-                  <span id="mode"></span>
-                  <button id="switch-mode"></button>
-                </div>
-                <div id="messages" role="log" aria-label="سجل المحادثة"></div>
-                <form id="respond">
-                  <div id="correction" hidden>
-                    سيبقى الرد الأصلي ظاهراً مع التصحيح.
-                    <button id="cancel" type="button">إلغاء التصحيح</button>
-                  </div>
-                  <label
-                    >ردّ الفريق<textarea
-                      id="response"
-                      rows="3"
-                      required
-                      maxlength="1000"
-                      dir="auto"
-                    ></textarea>
-                  </label>
-                  <small>عند إرسال الرد سيتوقف المساعد لهذه المحادثة إلى أن تعيد تشغيله.</small>
-                  <button id="send">إرسال الرد</button>
-                </form>
+          <div id="chat-workspace">
+            <div id="directory">
+              <div class="chat-head">
+                <select id="conversation-filter" aria-label="عرض المحادثات">
+                  <option value="all">كل المحادثات</option>
+                  <option value="negative">فيها تقييم سلبي</option>
+                  <option value="human">بإدارة الفريق</option>
+                </select>
+                <button id="sync" class="quiet" title="تحديث" aria-label="تحديث"></button>
               </div>
+              <div id="chats" aria-label="المحادثات"></div>
+            </div>
+            <div id="choose" role="status"><span>جارٍ تحميل المحادثات…</span></div>
+            <div id="room" hidden>
+              <div class="chat-head">
+                <button id="back-to-chats" class="quiet" aria-label="العودة إلى المحادثات"></button>
+                <span class="chat-avatar"></span>
+                <div>
+                  <b id="room-title"></b>
+                  <small id="mode"></small>
+                </div>
+                <button id="switch-mode" class="soft"></button>
+              </div>
+              <div id="messages" role="log" aria-label="سجل المحادثة"></div>
+              <form id="respond">
+                <div id="correction" hidden>
+                  سيبقى الرد الأصلي ظاهراً مع التصحيح.
+                  <button id="cancel" class="quiet" type="button">إلغاء التصحيح</button>
+                </div>
+                <div class="compose">
+                  <textarea
+                    id="response"
+                    rows="1"
+                    required
+                    maxlength="1000"
+                    dir="auto"
+                    aria-label="ردّ الفريق"
+                    placeholder="اكتب ردّك هنا…"
+                  ></textarea>
+                  <button id="send"><span>إرسال الرد</span></button>
+                </div>
+                <small id="pause-note">إرسال ردّ يوقف المساعد في هذه المحادثة حتى تعيد تشغيله.</small>
+              </form>
             </div>
           </div>
         </div>

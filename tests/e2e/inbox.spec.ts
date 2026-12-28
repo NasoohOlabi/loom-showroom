@@ -6,6 +6,7 @@ import { once } from "node:events"
 import { randomBytes } from "node:crypto"
 import { createApp } from "../../service/chat-server.mjs"
 import { register } from "../../service/chat.mjs"
+import { inbox } from "../../service/inbox.mjs"
 
 test("a shopper can rate, receive a staff correction, reopen history and track on this device", async ({
   page,
@@ -94,7 +95,18 @@ test("a shopper can rate, receive a staff correction, reopen history and track o
     await dislike.click()
     await expect(dislike).toHaveAttribute("aria-pressed", "true")
     await staff.locator("#inbox-tab").click()
+    // A single conversation should be readable immediately, even before a list click.
+    await expect(staff.locator("#messages [data-role=assistant]")).toContainText(
+      "Jasmine is available in blue.",
+    )
+    await expect(staff.locator("#chats button")).toHaveAttribute("aria-current", "true")
+    await staff.locator("#response").fill("مسودة")
+    await staff.locator("#conversation-filter").selectOption("human")
+    await expect(staff.locator("#choose")).toContainText("لا توجد محادثات مطابقة")
+    await expect(staff.locator("#room")).toBeHidden()
     await staff.locator("#conversation-filter").selectOption("negative")
+    await expect(staff.locator("#response")).toHaveValue("مسودة")
+    await staff.locator("#response").clear()
     await expect(staff.locator("#quality")).toContainText("تقييم سلبي1")
     await staff.locator("#chats button").click()
     await staff.locator("#messages button.secondary").click()
@@ -125,6 +137,29 @@ test("a shopper can rate, receive a staff correction, reopen history and track o
     )
     for (const value of ["0001234567", "Local buyer", "NW-", "Blue Jasmine comes in two widths."])
       expect(privateText).not.toContain(value)
+    // A newer shopper arriving during a reply must not take over the open room or draft.
+    await staff.locator("#conversation-filter").selectOption("all")
+    await staff.locator("#response").fill("متابعة الطلب")
+    const threads = inbox(db)
+    const second = threads.start(randomBytes(32).toString("hex"))
+    threads.save(second.id, "customer", "هل يوجد توصيل؟")
+    await staff.locator("#sync").click()
+    await expect(staff.locator("#chats button").first()).toContainText("هل يوجد توصيل؟")
+    await expect(staff.locator("#messages")).toContainText("two widths")
+    await expect(staff.locator("#response")).toHaveValue("متابعة الطلب")
+    await staff.setViewportSize({ width: 360, height: 740 })
+    await staff.locator("#back-to-chats").click()
+    await expect(staff.locator("#room")).toBeHidden()
+    await staff.locator("#chats button").first().click()
+    await expect(staff.locator("#messages")).toContainText("هل يوجد توصيل؟")
+    await expect(staff.locator("#response")).toHaveValue("")
+    await staff.locator("#back-to-chats").click()
+    await staff.locator("#chats button").last().click()
+    await expect(staff.locator("#response")).toBeInViewport()
+    await expect(staff.locator("#response")).toHaveValue("متابعة الطلب")
+    await expect(staff.locator("#messages")).toContainText("two widths")
+    expect(await staff.locator("#room").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await staff.locator("#back-to-chats").click()
     await staff.locator("#logout").click()
     await expect(staff.getByLabel("كلمة المرور")).toBeVisible()
     await expect(staff.locator("#messages")).toBeEmpty()
