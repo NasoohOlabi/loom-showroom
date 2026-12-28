@@ -39,9 +39,9 @@ function limiter() {
   }
 }
 
-export function createApp(db, { send = fetch, wa = {} } = {}) {
+export function createApp(db, { send = fetch, wa = {}, local } = {}) {
   const messages = inbox(db)
-  const handler = chat(db, send, messages)
+  const handler = chat(db, send, messages, local)
   const orderHandler = orders(db, wa, messages)
   const allow = limiter()
   return createServer({ requestTimeout: 15000, headersTimeout: 12000 }, async (req, res) => {
@@ -82,8 +82,14 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
         if (path === "/api/admin/chats" && req.method === "GET") return reply(200, messages.summaries())
         if (path !== "/api/admin/chats") return await orderHandler(req, res)
       } else {
-        if (!customer.has(path) || req.headers.origin !== origin) return reply(403)
-        res.setHeader("Access-Control-Allow-Origin", origin)
+        const allowedOrigin = local ? "http://" + req.headers.host : origin
+        if (
+          !customer.has(path) ||
+          req.headers.origin !== allowedOrigin ||
+          (local && !/^localhost:\d+$|^127\.0\.0\.1:\d+$/.test(req.headers.host))
+        )
+          return reply(403)
+        res.setHeader("Access-Control-Allow-Origin", allowedOrigin)
         res.setHeader("Vary", "Origin")
         if (req.method === "OPTIONS")
           return res
@@ -93,7 +99,7 @@ export function createApp(db, { send = fetch, wa = {} } = {}) {
               "Access-Control-Max-Age": "600",
             })
             .end()
-        if (!allow("read:" + client(req), 180)) return reply(429)
+        if (!local && !allow("read:" + client(req), 180)) return reply(429)
       }
       if (req.method !== "POST") return reply(405)
       if (req.headers["content-type"]?.split(";")[0] !== "application/json") return reply(415)

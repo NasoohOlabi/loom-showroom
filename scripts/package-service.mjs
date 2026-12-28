@@ -14,6 +14,7 @@ const source = [
   "chat-server.mjs",
   "chat-admin.mjs",
   "chat.mjs",
+  "shopping.mjs",
   "orders.mjs",
   "inbox.mjs",
   "agent.mjs",

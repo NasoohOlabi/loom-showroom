@@ -7,6 +7,7 @@ type Options = {
   signal: AbortSignal
   session: string
   known: boolean
+  cart: () => unknown
   mode: () => Mode
   offer: (item: unknown, reply: HTMLElement, bubble: (value: string) => HTMLElement) => void
 }
@@ -24,7 +25,7 @@ const endpoint =
   location.hostname === "nawla.up.railway.app" ? "https://nawla-chat-production.up.railway.app" : ""
 
 // Loaded on first open. No chat requests, scripts or keys are needed for browsing.
-export function attachChat({ dialog, lang, signal, session, known, mode, offer }: Options) {
+export function attachChat({ dialog, lang, signal, session, known, mode, cart, offer }: Options) {
   const t = (ar: string, en: string) => (lang === "ar" ? ar : en)
   const form = get<HTMLFormElement>(dialog, "[data-chat]")
   const input = get<HTMLInputElement>(form, "input")
@@ -185,6 +186,8 @@ export function attachChat({ dialog, lang, signal, session, known, mode, offer }
         const data = await post("", {
           lang,
           mode: mode(),
+          page: document.title,
+          cart: cart(),
           message,
           shortcut: quick,
           history: history.slice(-6),

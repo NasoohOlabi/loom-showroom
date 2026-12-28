@@ -5,6 +5,12 @@ import { preview } from "./serve.mjs"
 
 const port = Number(process.env.PORT ?? 4173)
 const args = process.argv.slice(2)
+let api
+if (process.argv.includes("--lmstudio")) {
+  args.splice(args.indexOf("--lmstudio"), 1)
+  const { localApp } = await import("./lmstudio.mjs")
+  api = localApp(".local/lmstudio")
+}
 let serving = false,
   building = false,
   pending = false,
@@ -24,7 +30,7 @@ async function build() {
         continue
       }
       if (!serving) {
-        const app = preview(port)
+        const app = preview(port, "dist", api)
         await once(app, "listening")
         console.info("Open http://127.0.0.1:" + port + "/")
         serving = true

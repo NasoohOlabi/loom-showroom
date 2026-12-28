@@ -722,6 +722,7 @@ export function openShop({ root, store, thumbs, meeting, path, origin }: Options
         signal,
         mode: () => mode,
         session: device(),
+        cart: () => lines.slice(0, 31).map(({ code, size, count, mode }) => ({ code, size, count, mode })),
         known,
         offer(data, reply, bubble) {
           const row = lineFor(store, data)
