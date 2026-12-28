@@ -41,3 +41,11 @@ Select a conversation to see its latest 100 messages. Use **تسلّم المح�
 The private SQLite volume retains account and customer numbers, chat addresses, handoff state and incoming text plus confirmed outgoing messages from this service. The inbox shows contacts for the connected store number only. Direct replies from another device and older phone history are not imported. The demo reset leaves these records untouched.
 
 The Rust worker skips history and ignores groups and self messages. The in-process MCP server binds the sender number before reading up to ten recent matching purchases. Local Syrian mobile numbers are normalized to +963. Order lines, totals, status and catalog data are provided to the model alongside the incoming message. Customer names, delivery details and notes are excluded from order context. The agent cannot create or change orders. Use checkout to place an order. The WhatsApp link on the receipt appears only while the worker reports a connected number.
+
+## Admin assistant
+
+Open المساعد after signing into /admin. The desk uses the existing admin password and revision-checked inventory API. Only a confirmed preview saves a stock movement. A shop sale here records inventory only. To record a customer order instead, choose إنشاء طلب للصنف and confirm the order once. Doing both deducts twice.
+
+The shopping assistant reads this resettable demo inventory. Website checkout records orders separately and does not reserve units. Shortage analysis compares received and preparing website lines against current demo balances. Reports use rolling 24-hour periods, Damascus day boundaries and separate ledgers. Cancelled orders appear in counts but contribute no value.
+
+The optional Responses planner uses OPENAI_API_KEY and the ADMIN_MODEL override. Each request sends the current and previous prompt with storage disabled. Keep customer details in the forms. The server sends no order or inventory records to this planner. Without a provider, use the tool buttons or commands such as `بعت ٢ F-01/150`, `count 0 F-01/150` and `طلبات الموقع آخر يومين حسب المدينة`. The workspace history lasts until reset or page reload.

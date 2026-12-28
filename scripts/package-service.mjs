@@ -24,6 +24,8 @@ const source = [
   "admin.js",
   "admin.css",
   "dashboard.js",
+  "desk.js",
+  "planner.mjs",
   "wa.js",
 ]
 const dir = "artifacts/service"

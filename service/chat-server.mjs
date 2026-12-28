@@ -4,14 +4,22 @@ import { fileURLToPath } from "node:url"
 import { isIP } from "node:net"
 import { chat, register } from "./chat.mjs"
 import { orders } from "./orders.mjs"
+import { plan } from "./planner.mjs"
 import { demo } from "./demo.mjs"
 import { authorized, inbox } from "./inbox.mjs"
 import { whatsapp } from "./whatsapp.mjs"
 
 const origin = "https://nawla.up.railway.app"
 const customer = new Set(["/api/chat", "/api/orders", "/api/chat/history", "/api/chat/rate"])
-const staff = new Set(["/api/admin/orders", "/api/admin/whatsapp", "/api/admin/chats", "/api/admin/demo"])
+const staff = new Set([
+  "/api/admin/assistant",
+  "/api/admin/orders",
+  "/api/admin/whatsapp",
+  "/api/admin/chats",
+  "/api/admin/demo",
+])
 const assets = new Map([
+  ["/desk.js", new URL("./desk.js", import.meta.url)],
   ["/admin.js", new URL("./admin.js", import.meta.url)],
   ["/wa.js", new URL("./wa.js", import.meta.url)],
   ["/dashboard.js", new URL("./dashboard.js", import.meta.url)],
@@ -97,7 +105,8 @@ export function createApp(db, { send = fetch, wa = {}, local } = {}) {
           if (req.method === "GET") return reply(200, wa.snapshot?.() ?? wa)
         } else if (path === "/api/admin/demo") {
           if (req.method === "GET") return demo(db, undefined, reply)
-        } else if (path !== "/api/admin/chats") return await orderHandler(req, res)
+        } else if (path !== "/api/admin/chats" && path !== "/api/admin/assistant")
+          return await orderHandler(req, res)
       } else {
         const allowedOrigin = local ? "http://" + req.headers.host : origin
         if (
@@ -133,6 +142,10 @@ export function createApp(db, { send = fetch, wa = {}, local } = {}) {
         return reply(400)
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) return reply(400)
+      if (path === "/api/admin/assistant") {
+        if (!allow("planner:" + client(req), 30)) return reply(429)
+        return await plan(body, send, reply)
+      }
       if (path === "/api/admin/demo") return demo(db, body, reply)
       if (path === "/api/admin/whatsapp") return wa.staff ? await wa.staff(body, reply) : reply(503)
       if (admin) return messages.staff(body, reply)
