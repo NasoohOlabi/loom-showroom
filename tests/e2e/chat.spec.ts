@@ -3,13 +3,23 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/chat/history", (route) => route.fulfill({ json: { human: false, messages: [] } }))
 })
 
-test("customers can react to replies but not to their own messages", async ({ page }) => {
-  const time = Date.now()
+test("chat groups messages by hour and reveals individual times on demand", async ({ page }) => {
+  const time = new Date(2026, 11, 28, 9, 16).getTime()
   const question = { id: 1, time, role: "customer", text: "Do you have blue jasmine?", rating: 0 }
   const answer = { id: 2, time, role: "assistant", text: "Yes, we do.", rating: 0 }
-  const messages = [question, answer]
-  await page.route("**/api/chat", (route) => route.fulfill({ json: { reply: answer.text, messages } }))
-  await page.route("**/api/chat/history", (route) => route.fulfill({ json: { human: false, messages } }))
+  const nextHour = new Date(2026, 11, 28, 10, 4).getTime()
+  const nextDay = new Date(2026, 11, 29, 10, 12).getTime()
+  const followup = { id: 3, time: nextHour, role: "staff", text: "It comes in two widths.", rating: 0 }
+  const update = { id: 4, time: nextDay, role: "store", text: "Both widths are in stock.", rating: 0 }
+  const messages = [question, answer, followup, update]
+  await page.route("**/api/chat", (route) =>
+    route.fulfill({ json: { reply: answer.text, messages: [question, answer] } }),
+  )
+  await page.route("**/api/chat/rate", (route) => route.fulfill({ json: {} }))
+  await page.route("**/api/chat/history", (route) => {
+    const { after } = route.request().postDataJSON()
+    return route.fulfill({ json: { human: false, messages: after ? [] : messages } })
+  })
 
   await page.goto("/en/")
   const launcher = page.getByRole("button", { name: "Chat with us" })
@@ -21,19 +31,46 @@ test("customers can react to replies but not to their own messages", async ({ pa
 
   const sent = chat.locator('[data-message="1"]')
   const reply = chat.locator('[data-message="2"]')
-  await expect(sent.locator("time")).toContainText("You")
-  await expect(sent.getByRole("button")).toHaveCount(0)
-  await expect(reply.getByRole("button", { name: "Like", exact: true })).toBeVisible()
+  const dividers = chat.locator(".chat-hour time")
+  const sentTime = sent.locator("time")
+  const replyTime = reply.locator("time")
+  const sentMessage = sent.getByRole("button", { name: question.text })
+  const replyMessage = reply.getByRole("button", { name: answer.text })
+  const like = reply.getByRole("button", { name: "Like", exact: true })
+  await expect(dividers).toHaveCount(1)
+  await expect(dividers.first()).toHaveText(/12\/28\/26.*9:00 AM/)
+  await expect(sentTime).toBeHidden()
+  await expect(replyTime).toBeHidden()
+  await expect(sent.getByRole("button")).toHaveCount(1)
+  await sentMessage.click()
+  await expect(sentMessage).toHaveAttribute("aria-expanded", "true")
+  await expect(sentTime).toBeVisible()
+  await expect(sentTime).toHaveText(/^12\/28\/26.*9:16 AM$/)
+  await sentMessage.click()
+  await expect(sentTime).toBeHidden()
+  await replyMessage.press("Space")
+  await expect(replyTime).toBeVisible()
+  await expect(replyTime).toHaveText(/^12\/28\/26.*9:16 AM$/)
+  await replyMessage.press("Enter")
+  await expect(replyTime).toBeHidden()
   await expect(reply.getByRole("button", { name: "Dislike", exact: true })).toBeVisible()
+  await like.click()
+  await expect(like).toHaveAttribute("aria-pressed", "true")
+  await expect(replyTime).toBeHidden()
 
   await page.reload()
   await launcher.click()
-  await expect(sent).toContainText(question.text)
-  await expect(sent.getByRole("button")).toHaveCount(0)
-  await expect(reply.getByRole("button")).toHaveCount(2)
+  await expect(sentMessage).toBeVisible()
+  await expect(sentTime).toBeHidden()
+  await expect(reply.getByRole("button")).toHaveCount(3)
+  await expect(dividers).toHaveText([/12\/28\/26.*9:00 AM/, /^10:00 AM$/, /12\/29\/26.*10:00 AM/])
+  await expect(chat.locator('.chat-hour + [data-message="1"]')).toBeVisible()
+  await expect(chat.locator('.chat-hour + [data-message="3"]')).toBeVisible()
+  await expect(chat.locator('.chat-hour + [data-message="4"]')).toBeVisible()
 })
 
 test("chat confirms a real cart line", async ({ page }) => {
+  const time = Date.now()
   await page.route("**/api/chat", (route) =>
     route.fulfill({
       json: {
@@ -43,6 +80,10 @@ test("chat confirms a real cart line", async ({ page }) => {
         size: "150",
         mode: route.request().postDataJSON().mode,
         count: 2,
+        messages: [
+          { id: 1, time, role: "customer", text: route.request().postDataJSON().message, rating: 0 },
+          { id: 2, time, role: "store", text: "Review", rating: 0 },
+        ],
       },
     }),
   )
@@ -53,6 +94,7 @@ test("chat confirms a real cart line", async ({ page }) => {
   const item = page.locator(".chat-item")
   await expect(item).toContainText("F-01")
   await expect(item).toContainText("2 rolls")
+  await expect(page.getByRole("button", { name: "Review", exact: true })).toBeVisible()
   await expect(page.locator("#bag")).toBeHidden()
   await item.getByRole("button", { name: "Add to order" }).click({ timeout: 4000 })
   await expect(page.locator("#bag")).toBeVisible()
