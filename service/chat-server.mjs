@@ -37,8 +37,7 @@ function client(req) {
   return isIP(ip) ? ip : "unknown"
 }
 
-// Additional per-minute limits for the inbox and failed logins.
-// Paid replies retain separate persistent daily and visitor budgets.
+// Coarse per-minute limits for public routes and failed logins.
 function limiter() {
   const rates = new Map()
   let minute = 0
@@ -125,7 +124,11 @@ export function createApp(db, { send = fetch, wa = {}, local } = {}) {
               "Access-Control-Max-Age": "600",
             })
             .end()
-        if (!local && !allow("read:" + client(req), 180)) return reply(429)
+        // History polls and chat traffic have independent limits from checkout.
+        if (!local && !allow(path + ":" + client(req), path === "/api/chat/history" ? 600 : 180)) {
+          res.setHeader("Retry-After", String(60 - (Math.floor(Date.now() / 1000) % 60)))
+          return reply(429)
+        }
       }
       if (req.method !== "POST") return reply(405)
       if (req.headers["content-type"]?.split(";")[0] !== "application/json") return reply(415)

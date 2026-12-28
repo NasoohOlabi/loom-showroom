@@ -30,6 +30,8 @@ The tests use disposable SQLite databases and mocked model calls. The container 
 
 Keep `ADMIN_PASSWORD`, `CHAT_DIR`, `CHAT_PROXY` and `OPENAI_API_KEY` in the service environment. Use `WA_ENABLED=0` to disable the worker. Never put a pairing QR, login credential or private customer record in a build artifact or log.
 
+Shopping chat has no daily message quota. In a rolling minute, a browser session can send up to 30 messages and repeat the same normalized model prompt of at least 12 characters four times. Legacy pages without a session use the source IP. The model also has a backstop of 75 calls per source IP per minute and 12 concurrent calls per service process. Catalog answers, tracking and staff replies bypass the model limits. Checkout has separate request limits. These short-lived counters reset on service restart.
+
 ## Optional WhatsApp follow-up
 
 Open **واتساب** in the sidebar or under **المزيد** on mobile. **تجربة المحادثات** opens five local practice conversations. They reset at logout and never contact WhatsApp.

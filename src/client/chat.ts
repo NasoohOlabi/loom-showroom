@@ -207,6 +207,7 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
   input.addEventListener(
     "input",
     () => {
+      shortcut = undefined
       input.dir = input.value ? "auto" : dialog.ownerDocument.documentElement.dir
     },
     { signal },
@@ -263,10 +264,20 @@ export function attachChat({ dialog, lang, signal, session, known, mode, cart, o
         if (data.action === "add") offer(data, reply, bubble)
         if (replyMessage) stamp(reply, replyMessage)
       } catch (error) {
-        reply.textContent =
-          error instanceof Error && error.message === "429"
-            ? t("بلغت حد المحادثة. حاول لاحقاً.", "Chat limit reached. Try again later.")
-            : t("المحادثة غير متاحة حالياً.", "Chat is currently unavailable.")
+        if (error instanceof Error && ["409", "429"].includes(error.message)) {
+          if (!input.value) {
+            input.value = message
+            input.dir = "auto"
+            shortcut = quick
+            sent.parentElement?.remove()
+          }
+          reply.textContent = t(
+            "انتظر شوي، وبعدين أرسل رسالتك مرة تانية.",
+            "Wait a moment, then send your message again.",
+          )
+        } else {
+          reply.textContent = t("المحادثة غير متاحة حالياً.", "Chat is currently unavailable.")
+        }
       } finally {
         reply.className = ""
         sending = submit.disabled = false
