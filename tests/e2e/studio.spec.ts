@@ -123,7 +123,7 @@ test("one rate change affects the rendered product, cart and campaign, survives 
   const downloaded = page.waitForEvent("download")
   await page.locator(".file-actions button").first().click()
   const file = await downloaded
-  expect(file.suggestedFilename()).toBe("nawla-changes.json")
+  expect(file.suggestedFilename()).toBe("ghabra-changes.json")
   const json = await readFile(await file.path())
   const kit = readKit(JSON.parse(json.toString()))
   expect(kit.edition.rates).toEqual([{ code: "F-01", size: "150", wholesale: 270, retail: 320 }])

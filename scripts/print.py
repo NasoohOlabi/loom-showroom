@@ -13,7 +13,7 @@ if len(source.pages) != len(sections):
     raise ValueError(f"Expected {len(sections)} printed pages, got {len(source.pages)}")
 
 output = PdfWriter()
-output.add_metadata({"/Title": "Nawla | دليل الأسعار | Retail and wholesale prices", "/Author": "Nawla"})
+output.add_metadata({"/Title": "Ghabra | دليل الأسعار | Retail and wholesale prices", "/Author": "Ghabra"})
 for page in source.pages:
     output.add_page(page)
 

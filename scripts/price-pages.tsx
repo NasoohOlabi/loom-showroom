@@ -153,7 +153,7 @@ const html = renderToString(
   <html lang="ar">
     <head>
       <meta charset="utf-8" />
-      <title>Nawla · دليل الأسعار · Price list</title>
+      <title>Ghabra · دليل الأسعار · Price list</title>
       <style dangerouslySetInnerHTML={{ __html: style }} />
     </head>
     <body>

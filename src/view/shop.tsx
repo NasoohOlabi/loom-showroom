@@ -245,7 +245,7 @@ export function Footer({ c }: View) {
           <nav aria-label={t("روابط إضافية", "More links")}>
             {alt && <a href={href(c, "showroom")}>{t("واجهة الدار", "The storefront")}</a>}
             {c.priceList && (
-              <a href="/Nawla-prices.pdf" download>
+              <a href="/Nawla-prices.pdf" download="Ghabra-prices.pdf">
                 {t("كتالوج الأسعار", "Price list")} PDF
               </a>
             )}

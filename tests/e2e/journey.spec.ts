@@ -155,7 +155,7 @@ for (const offline of [false, true])
       await expect(page.locator(".campaign-desk")).toBeVisible()
       await page.locator("a[href='#designs']").first().click()
       await page.locator(".file-actions button").last().click()
-      await expect(frame.locator(".masthead .brand")).toContainText("نَوْلة")
+      await expect(frame.locator(".masthead .brand")).toContainText("الغبرة")
       await page.locator(".fresh-session").click()
       await expect(frame.locator(".masthead .bag-count")).toBeHidden()
       if (offline) {

@@ -175,11 +175,11 @@ export function conversations(store, inventory) {
     scenario(
       "navigation",
       id,
-      turn("Which pattern page am I on?", { terms: [name.en] }, { page: name.en + " | Nawla" }),
+      turn("Which pattern page am I on?", { terms: [name.en] }, { page: name.en + " | Ghabra" }),
       turn(
         "I left the " + name.en + " page. What is the new pattern called? Only give the current name.",
         { terms: [names[other.print].en], forbiddenTerms: [name.en] },
-        { page: names[other.print].en + " | Nawla" },
+        { page: names[other.print].en + " | Ghabra" },
       ),
       turn("Price of the " + types[p.cut][0] + " in this pattern in size " + b.size + "?", quote(other, alt)),
     )

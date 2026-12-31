@@ -1,5 +1,5 @@
 // The planner never receives database records or credentials and has no write tools.
-const guide = `You help Nawla administrators. Answer in the user's language. Return one JSON object.
+const guide = `You help Ghabra administrators. Answer in the user's language. Return one JSON object.
 action: shortage (compare combined received and preparing website order demand with demo stock) | report | inventory | sale | restock | count | order | buy | product | teach.
 report: days (rolling 24h periods, default 3), source (web, shop or both), group (day, city, state, product), optional state (received, preparing, shipped, delivered, cancelled). Default both.
 inventory: filter (all, low, empty). sale deducts stock only for physical sales, restock adds, count sets absolute balance. For these and inventory use query (literal product name fragment or exact code/size from user, empty if unknown), qty (integer or null). Never guess quantities or variants.
