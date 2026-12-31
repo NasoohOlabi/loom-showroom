@@ -310,7 +310,10 @@ function App() {
                 <div class="file-actions">
                   <button
                     onClick={() =>
-                      download(new Blob([serialize(kit)], { type: "application/json" }), "nawla-changes.json")
+                      download(
+                        new Blob([serialize(kit)], { type: "application/json" }),
+                        "ghabra-changes.json",
+                      )
                     }
                   >
                     <Icon name="download" size={16} />

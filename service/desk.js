@@ -76,7 +76,7 @@ export function desk(root, { add, request, labels, money, navigate, update, icon
     return select
   }
   const top = el(root, "div", "", "row")
-  el(top, "h1", "مساعد نَوْلة")
+  el(top, "h1", "مساعد الغبرة")
   let previous = "",
     pending
   const log = el(root, "div", "", "desk-log")

@@ -61,7 +61,7 @@ export async function presentation({ dest, kit, images, css, cssText, fontPaths,
       '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">' +
       "<title>" +
       (ar ? "استوديو العرض" : "Pitch studio") +
-      " · Nawla</title>" +
+      " · Ghabra</title>" +
       head +
       "</head>" +
       '<body><div id="studio"></div><noscript>فعّل JavaScript لاستخدام الاستوديو. Enable JavaScript for the studio.</noscript>' +

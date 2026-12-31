@@ -93,7 +93,7 @@ export function Review({ vm }: { vm: ViewModel }) {
     ],
   ] as const
   const exportChanges = () =>
-    download(new Blob([serialize(kit)], { type: "application/json" }), "nawla-changes.json")
+    download(new Blob([serialize(kit)], { type: "application/json" }), "ghabra-changes.json")
   const exportText = () => {
     const lines = [
       kit.edition.brand[vm.lang] + " · " + t("مراجعة التغييرات", "Release review"),
@@ -105,7 +105,7 @@ export function Review({ vm }: { vm: ViewModel }) {
     ]
     download(
       new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/plain;charset=utf-8" }),
-      "nawla-review-" + vm.lang + ".txt",
+      "ghabra-review-" + vm.lang + ".txt",
     )
   }
   return (

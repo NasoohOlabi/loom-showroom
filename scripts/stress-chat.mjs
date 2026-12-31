@@ -47,7 +47,7 @@ check(
   { match: "jasmine" },
   { cart: [{ code: "F-01", size: "150", mode: "retail", count: 2 }] },
 )
-check("What pattern am I looking at?", { match: "jasmine" }, { page: "Blue jasmine | Nawla" })
+check("What pattern am I looking at?", { match: "jasmine" }, { page: "Blue jasmine | Ghabra" })
 check("Compare Blue jasmine and Honey check fabric, width 150, prices only", { price: 320, match: "280" })
 check("How can I order?", { match: "cart|order list" })
 check("I want to add that one")

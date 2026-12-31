@@ -54,7 +54,7 @@ function Guide() {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="referrer" content="no-referrer" />
-        <title>نَوْلة · دليل الاجتماع</title>
+        <title>الغبرة · دليل الاجتماع</title>
         <style dangerouslySetInnerHTML={{ __html: css }} />
       </head>
       <body>
@@ -62,7 +62,7 @@ function Guide() {
           <div class="wrap mast">
             <span class="mark">
               <Blossom size={35} />
-              نَوْلة
+              الغبرة
             </span>
             <nav aria-label="أقسام الملف">
               <a href="#walk">دليل العرض</a>
@@ -183,7 +183,7 @@ function Guide() {
             />
           </article>
         </main>
-        <footer class="wrap">نَوْلة · مجموعة تجريبية لاجتماع صاحب المحل</footer>
+        <footer class="wrap">الغبرة · مجموعة تجريبية لاجتماع صاحب المحل</footer>
         <script
           type="application/json"
           id="licenses"

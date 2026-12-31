@@ -362,7 +362,7 @@ export function Trade({ c }: View) {
             </div>
             <div class="price-actions">
               {c.priceList && (
-                <a class="outline" href="/Nawla-prices.pdf" download>
+                <a class="outline" href="/Nawla-prices.pdf" download="Ghabra-prices.pdf">
                   <Icon name="download" size={18} />
                   {t("الكتالوج", "Catalog")} PDF
                 </a>
